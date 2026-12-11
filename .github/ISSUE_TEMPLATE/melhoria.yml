@@ -1,0 +1,31 @@
+name: Proposta de melhoria
+description: Propor uma funcionalidade nova ou uma alteração (não é preciso saber programar)
+title: "[Melhoria] "
+labels: ["melhoria"]
+body:
+  - type: input
+    id: municipio
+    attributes:
+      label: Município
+      placeholder: ex.: Esposende
+    validations:
+      required: true
+  - type: textarea
+    id: proposta
+    attributes:
+      label: O que propõe
+      description: Descreva a melhoria e o problema que resolve. Pode juntar imagens.
+    validations:
+      required: true
+  - type: dropdown
+    id: prioridade
+    attributes:
+      label: Prioridade para o seu município
+      options: [Alta, Média, Baixa]
+    validations:
+      required: true
+  - type: textarea
+    id: notas
+    attributes:
+      label: Notas (opcional)
+      description: Fontes de dados, exemplos de outros municípios, legislação aplicável…

@@ -1,0 +1,143 @@
+/**
+ * FotosVP.gs — fotos da semana para o relatório semanal de atividade do SMPC (Vice-Presidente e assessores).
+ *
+ * As fotos do grupo DPC-OPERACIONAL são copiadas do telemóvel (Android: pasta
+ * Android/media/com.whatsapp/WhatsApp/Media/WhatsApp Images, ficheiros IMG-AAAAMMDD-WA0000.jpg)
+ * para a pasta do Drive criada por instalarFotosVP(). Podem ficar soltas ou em subpastas (uma por semana).
+ * O painel lê a lista, propõe a que ocorrência pertence cada foto e o CorMPC confirma antes de gerar o PDF.
+ *
+ * Instalação (uma vez):
+ *   1. Ficheiros → + → Script → "FotosVP" e colar este ficheiro. Guardar.
+ *   2. Executar instalarFotosVP() e aceitar a autorização. O registo mostra o endereço da pasta.
+ *   3. Código.gs, em doGet(e), IMEDIATAMENTE ANTES da linha
+ *        if (!authTem_(sessao.id, 'ifprotec')) return authJson_({ erro: 'sem_acesso' });
+ *      acrescentar:
+ *        if (e.parameter.acao === 'fotosvp' || e.parameter.acao === 'fotovp') return fotosVpGet_(e, sessao);
+ *   4. Implementar → Gerir implementações → lápis → Nova versão → Implementar.
+ *
+ * Proteção de dados: as fotos ficam só nesta pasta (conta da Proteção Civil) e só os perfis CORMPC, SMPC e DIRIGENTES (briefing semanal) as veem.
+ */
+var FVP = {
+  PROP: 'FOTOS_VP_PASTA_ID',
+  NOME: MUN_SIGLA_NOME + ' · Fotos do relatório semanal (VP) · RESERVADO',
+  PERFIS: ['CORMPC', 'SMPC', 'DIRIGENTES'],
+  MAX_LOTE: 6,
+  TZ: 'Europe/Lisbon'
+};
+
+function instalarFotosVP() {
+  var p = PropertiesService.getScriptProperties(), id = p.getProperty(FVP.PROP), f = null;
+  if (id) { try { f = DriveApp.getFolderById(id); } catch (e) { f = null; } }
+  if (!f) { f = DriveApp.createFolder(FVP.NOME); p.setProperty(FVP.PROP, f.getId()); Logger.log('Pasta criada.'); }
+  else Logger.log('A pasta já existia.');
+  Logger.log('Pasta das fotos: ' + f.getUrl());
+}
+
+function fvpPasta_() {
+  var id = PropertiesService.getScriptProperties().getProperty(FVP.PROP);
+  if (!id) throw new Error('sem_pasta');
+  return DriveApp.getFolderById(id);
+}
+
+// data e hora (local) de uma foto, por ordem de confiança:
+//  1) no nome do ficheiro: "AAAAMMDD_HHMMSS" (TimePhoto, câmara do telemóvel) ou
+//     "AAAA-MM-DD at HH.MM.SS" / "AAAA-MM-DD à(s) HH.MM.SS" (fotos descarregadas do WhatsApp Web/Desktop);
+//  2) a data de modificação guardada no Drive, só se for diferente da hora do carregamento (senão é a hora da cópia);
+//  3) só o dia (IMG-AAAAMMDD-WA… do WhatsApp no Android) — a foto associa-se pelo dia.
+function fvpInfo_(fi, pasta) {
+  var nome = fi.getName(), dia = null, hora = null, fonte = null, m;
+  if ((m = nome.match(/(20\d\d)(\d\d)(\d\d)[_\-T ]?(\d\d)(\d\d)(\d\d)/)) && +m[4] < 24 && +m[5] < 60) {
+    dia = m[1] + '-' + m[2] + '-' + m[3]; hora = m[4] + ':' + m[5]; fonte = 'nome';
+  } else if ((m = nome.match(/(20\d\d)-(\d\d)-(\d\d)\D{1,12}?(\d\d)[.:h](\d\d)[.:](\d\d)/))) {
+    dia = m[1] + '-' + m[2] + '-' + m[3]; hora = m[4] + ':' + m[5]; fonte = 'nome';
+  } else if ((m = nome.match(/(20\d\d)(\d\d)(\d\d)/))) {
+    dia = m[1] + '-' + m[2] + '-' + m[3];
+  }
+  var mod = fi.getLastUpdated(), cri = fi.getDateCreated();
+  var modTxt = Utilities.formatDate(mod, FVP.TZ, "yyyy-MM-dd'T'HH:mm");
+  var preservada = Math.abs(mod.getTime() - cri.getTime()) > 3 * 60e3;   // igual ao carregamento = hora da cópia, não serve
+  if (!hora && preservada && (!dia || modTxt.slice(0, 10) === dia)) { dia = modTxt.slice(0, 10); hora = modTxt.slice(11, 16); fonte = 'ficheiro'; }
+  var semData = !dia;
+  if (!dia) dia = Utilities.formatDate(cri, FVP.TZ, 'yyyy-MM-dd');   // sem data: fica no dia do carregamento, para escolher à mão
+  return { id: fi.getId(), nome: nome, pasta: pasta, dia: dia, hora: hora, fonte: fonte, semData: semData, bytes: fi.getSize() };
+}
+
+function fvpListar_(de, ate) {
+  var raiz = fvpPasta_(), out = [];
+  // percorre a pasta e todas as subpastas (ex.: 2026 / DEZEMBRO / SEMANA 1), até 6 níveis
+  var junta = function (pasta, nomePasta, nivel) {
+    var it = pasta.getFiles();
+    while (it.hasNext()) {
+      var fi = it.next();
+      if (!/^image\//.test(fi.getMimeType())) continue;
+      var x = fvpInfo_(fi, nomePasta);
+      if (x.dia >= de.slice(0, 10) && x.dia <= ate.slice(0, 10)) out.push(x);
+    }
+    if (nivel >= 6) return;
+    var sp = pasta.getFolders();
+    while (sp.hasNext()) { var s = sp.next(); junta(s, (nomePasta ? nomePasta + ' / ' : '') + s.getName(), nivel + 1); }
+  };
+  junta(raiz, '', 0);
+  out.sort(function (a, b) { return (a.dia + (a.hora || '') + a.nome).localeCompare(b.dia + (b.hora || '') + b.nome); });
+  return out;
+}
+
+// confirma que o ficheiro está dentro da pasta das fotos, em qualquer nível de subpasta
+function fvpDentro_(f, raiz) {
+  var fila = [], pais = f.getParents();
+  while (pais.hasNext()) fila.push({ p: pais.next(), n: 0 });
+  while (fila.length) {
+    var x = fila.shift();
+    if (x.p.getId() === raiz) return true;
+    if (x.n >= 6) continue;
+    var av = x.p.getParents();
+    while (av.hasNext()) fila.push({ p: av.next(), n: x.n + 1 });
+  }
+  return false;
+}
+
+// imagem reduzida (lado maior ~1000 px) em base64, para o painel e o PDF
+function fvpImagem_(id, sz) {
+  var tam = Math.max(200, Math.min(1600, +sz || 1000));
+  try {
+    var r = UrlFetchApp.fetch('https://drive.google.com/thumbnail?sz=w' + tam + '&id=' + encodeURIComponent(id), {
+      headers: { Authorization: 'Bearer ' + ScriptApp.getOAuthToken() }, muteHttpExceptions: true });
+    if (r.getResponseCode() === 200 && /^image\//.test(String(r.getHeaders()['Content-Type'] || r.getHeaders()['content-type'] || '')))
+      return { id: id, tipo: 'image/jpeg', b64: Utilities.base64Encode(r.getContent()) };
+  } catch (e) {}
+  var b = DriveApp.getFileById(id).getBlob();
+  return { id: id, tipo: b.getContentType(), b64: Utilities.base64Encode(b.getBytes()) };
+}
+
+/**
+ * GET …/exec?t=<sessão>&acao=fotosvp&de=AAAA-MM-DDTHH:MM&ate=AAAA-MM-DDTHH:MM   → lista das fotos da semana
+ * GET …/exec?t=<sessão>&acao=fotovp&ids=id1,id2,…&sz=1000                       → imagens (até 6 por pedido)
+ */
+function fotosVpGet_(e, sessao) {
+  if (FVP.PERFIS.indexOf(String(sessao && sessao.id || '').toUpperCase()) < 0) return authJson_({ erro: 'sem_acesso' });
+  var p = (e && e.parameter) || {};
+  try {
+    if (p.acao === 'fotovp') {
+      var ids = String(p.ids || '').split(',').filter(String).slice(0, FVP.MAX_LOTE);
+      var raiz = fvpPasta_().getId();
+      return authJson_({ ok: true, imagens: ids.map(function (id) {
+        // só ficheiros desta pasta (ou das subpastas)
+        return fvpDentro_(DriveApp.getFileById(id), raiz) ? fvpImagem_(id, p.sz) : { id: id, erro: 'fora_da_pasta' };
+      }) });
+    }
+    var re = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/;
+    if (!re.test(p.de || '') || !re.test(p.ate || '')) return authJson_({ erro: 'periodo' });
+    return authJson_({ ok: true, fotos: fvpListar_(p.de, p.ate) });
+  } catch (x) {
+    return authJson_({ erro: String(x && x.message || x) === 'sem_pasta' ? 'sem_pasta' : 'drive' });
+  }
+}
+
+/** Executar no editor depois de copiar algumas fotos para a pasta: mostra nome, dia e hora lidos de cada uma. */
+function testarFotosVP() {
+  var hoje = new Date(), de = new Date(hoje.getTime() - 14 * 864e5);
+  var f = function (d) { return Utilities.formatDate(d, FVP.TZ, "yyyy-MM-dd'T'HH:mm"); };
+  var L = fvpListar_(f(de), f(hoje));
+  Logger.log(L.length + ' fotos nos últimos 14 dias.');
+  L.slice(0, 40).forEach(function (x) { Logger.log(x.nome + ' · dia ' + x.dia + ' · hora ' + (x.semData ? 'SEM DATA (nome sem data e data do ficheiro perdida na cópia)' : x.hora ? x.hora + ' (do ' + x.fonte + ')' : 'desconhecida') + (x.pasta ? ' · ' + x.pasta : '')); });
+}

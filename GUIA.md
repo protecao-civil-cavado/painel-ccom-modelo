@@ -1,0 +1,132 @@
+# Guia de instalação do painel CCOM
+
+Este guia é para quem não é informático. Para cada passo diz-se onde clicar. Vai precisar de:
+
+- uma **conta Google** do serviço, de preferência institucional (por exemplo `protecaocivil.<concelho>@gmail.com`), para o servidor;
+- uma **conta GitHub** do serviço, para alojar o painel. Também pode alojá-lo num servidor da Câmara (ver o ponto 9).
+
+Com o pacote do seu concelho já preparado, conte com cerca de uma hora.
+
+---
+
+## 1. Fazer a sua cópia do modelo
+
+1. Entre no GitHub com a conta do serviço e abra `github.com/protecao-civil-cavado/painel-ccom-modelo`.
+2. Carregue em **Fork** (canto superior direito) e depois em **Create fork**. Fica com uma cópia na sua conta, ligada ao modelo.
+3. Na sua cópia, abra **Settings → Pages**. Em *Branch* escolha `main` e a pasta `/ (root)`, e carregue em **Save**.
+4. Passados um ou dois minutos o endereço do painel aparece no topo dessa página, no formato `https://<conta>.github.io/painel-ccom-modelo/`. Por enquanto mostra só "Falta a configuração do município".
+
+## 2. Pôr a configuração do seu concelho
+
+A pasta `municipios/` tem pacotes prontos para **Amares, Barcelos, Esposende, Terras de Bouro e Vila Verde**. Cada pacote tem:
+- `config.js`;
+- `manifest.webmanifest`;
+- `municipio/dados.js`, com os limites do concelho e das freguesias (CAOP).
+
+Para os copiar para a raiz:
+1. Abra `municipios/<concelho>/config.js` e carregue no ícone **Download raw file**. Faça o mesmo com `manifest.webmanifest`.
+2. Na raiz da sua cópia, carregue em **Add file → Upload files**, arraste os dois ficheiros e carregue em **Commit changes**.
+3. Para o `municipio/dados.js`, use **Add file → Create new file**. Escreva `municipio/dados.js` no nome e cole o conteúdo do ficheiro do pacote.
+
+Se o seu município não estiver na lista, alguém com Python pode gerar o pacote. Deve fazê-lo na sua cópia do repositório, a partir da pasta raiz. A ferramenta escreve a pasta do concelho no diretório onde é executada, por isso copie os três ficheiros dessa pasta para a raiz da cópia:
+
+```
+pip install shapely
+python3 ferramentas/gerar_municipio.py "Nome do Concelho" [--costa] [--barragem Caniçada] [--app pasta-da-app]
+```
+
+## 3. Rever o `config.js`
+
+Abra o `config.js` na sua cópia e carregue no lápis (**Edit**). O que convém rever:
+
+| Campo | O que é |
+|---|---|
+| `nome`, `de` | Nome do concelho e preposição: "de Amares", "do Porto", "da Maia" |
+| `pontos` | Pontos onde se calcula a previsão. O primeiro é o principal; junte, por exemplo, uma zona de serra |
+| `costa` | `true` nos concelhos com costa, para entrarem os avisos de agitação marítima |
+| `servidor` | Endereço `/exec` do Apps Script (ponto 4) |
+| `ccomTel`, `rodape`, `assinatura` | Contactos que aparecem nos relatórios e nos emails |
+| `logo` | Caminho do logótipo dos PDF (por exemplo `logo.png`, carregado na raiz) |
+| `app` | Nome e repositório da app Resiliente do município, para publicar avisos |
+| `barragens.ultima` | Barragem de referência a montante (só com o módulo de barragens) |
+| `lim` | Limiares de chuva e de vento dos níveis (ver o ponto 7) |
+| `unidades`, `origensPlaneamento`, `equipas` | Unidades do seu SMPC, para o briefing, o planeamento e as equipas |
+| `modulos` | Liga e desliga módulos (quadro abaixo) |
+
+| Módulo | Para que serve | O que precisa |
+|---|---|---|
+| `ocorrencias` | Ocorrências em curso no mapa, POSIT e relatórios | Conta do Ifprotec (`IFP_USER`/`IFP_PASS`) |
+| `equipas` | Registo das equipas no terreno pelo telemóvel | `instalarEquipas` |
+| `barragens` | Barragens do Cávado (SVARH) | Conta do SVARH (`SVARH_USER`/`SVARH_PASS`) |
+| `situacoes` | Situações em acompanhamento: ficha, anexos, avisos e parecer | `instalarSituacoes` |
+| `gelo` | Pontos críticos de gelo e avisos às Juntas | `instalarGelo` |
+| `planeamento`, `briefing` | Planeamento das atividades e briefing semanal | `instalarProgramacao`, `instalarBriefing` |
+| `relatorioSemanal` | Relatório semanal ao executivo, com fotografias | `instalarFotosVP` (e ocorrências) |
+| `app` | Publicar avisos na app Resiliente | Repositório da app e uma chave do GitHub |
+
+## 4. Instalar o servidor (Google Apps Script)
+
+O servidor trata dos acessos, guarda os dados reservados (situações, gelo, planeamento) e envia os emails. Corre na conta Google do serviço, sem custos.
+
+1. Abra **script.google.com** com a conta do serviço e carregue em **Novo projeto**. Dê-lhe um nome, por exemplo "Painel CCOM".
+2. O ficheiro `Código.gs` que aparece tem de ficar em **primeiro lugar**. Apague o conteúdo e cole o de `servidor/Codigo.gs`. No bloco **MUNICÍPIO**, no início, preencha o nome do concelho e os restantes campos.
+3. Para cada um dos outros ficheiros da pasta `servidor/`, carregue em **+ → Script**, dê-lhe o mesmo nome sem `.gs` (por exemplo `Auth`) e cole o conteúdo.
+4. Grave (ícone da disquete).
+5. Na barra de cima, escolha a função **`inicializarAcessos`** e carregue em **Executar**. Autorize o acesso quando o Google pedir. O **registo de execução** mostra uma vez as palavras-passe iniciais das contas. Copie-as para um local seguro.
+6. Execute também os instaladores dos módulos que vai usar: `instalarSituacoes`, `instalarGelo`, `instalarProgramacao`, `instalarBriefing`, `instalarEquipas`, `instalarHistorico`, `instalarFotosVP`. Cada um cria a sua folha ou pasta reservada no Drive.
+7. Carregue em **Implementar → Nova implementação**:
+   - em *Tipo*, escolha **Aplicação Web**;
+   - em *Executar como*, escolha **Eu**;
+   - em *Quem tem acesso*, escolha **Qualquer pessoa**.
+
+   A proteção é feita pelas contas do painel, não pelo Google.
+8. Copie o endereço que termina em **`/exec`** e cole-o no campo `servidor` do `config.js` (ponto 3).
+
+Sempre que alterar um ficheiro do servidor, crie uma nova versão em **Implementar → Gerir implementações → lápis → Nova versão**. O endereço não muda.
+
+**Propriedades do script**: as chaves e os endereços nunca ficam no código. Defina-as em **Definições do projeto → Propriedades do script**, só para os módulos que usar:
+
+| Propriedade | Para quê |
+|---|---|
+| `IFP_USER`, `IFP_PASS` | Ifprotec (ocorrências) |
+| `SVARH_USER`, `SVARH_PASS` | SVARH da APA (barragens) |
+| `SI_EMAILS` | Quem recebe os avisos das situações em acompanhamento |
+| `GELO_SMPC_EMAILS`, `GELO_DVP_EMAILS`, `GELO_CC` | Avisos de gelo: SMPC, serviço de vias e Coordenador (em cópia) |
+| `GELO_ENVIO` | `teste` para enviar tudo só ao Coordenador enquanto revê os textos |
+| `GH_TOKEN_APP` | Chave do GitHub para pôr a previsão do painel na app (`instalarPrevisaoApp`) |
+
+## 5. Primeiro acesso
+
+Abra o endereço do painel e entre com a conta **CORMPC** e a palavra-passe do registo.
+
+As contas são por entidade: CORMPC (administrador), SMPC, CCOM, CMPC, ULPC, DIRIGENTES e EQUIPAS. O que cada uma vê está definido em `servidor/Auth.gs`.
+
+Mude as palavras-passe no primeiro acesso, no botão do perfil (canto inferior direito). Entregue a cada entidade só a palavra-passe da sua conta.
+
+## 6. Confirmar que funciona
+
+- O mapa mostra o concelho e as freguesias.
+- O cabeçalho diz "SMPC <concelho>".
+- Os indicadores de **Modelos** e de **Avisos IPMA**, no rodapé do cabeçalho, ficam verdes.
+- O botão **Relatório** gera um PDF com o nome do concelho.
+
+## 7. Calibrar os níveis
+
+Os limiares de chuva e de vento que vêm no modelo foram calibrados para Braga, com a previsão histórica de 2021 a 2026 comparada com as ocorrências do Ifprotec. Servem de partida, mas cada território reage de forma diferente. Quando tiver histórico de ocorrências do seu concelho, reveja os valores em `lim` no `config.js`, ou peça ajuda através de uma *issue*.
+
+Os dados opcionais de `municipio/dados.js` afinam o risco por freguesia:
+- `hist`: histórico de inundações por freguesia;
+- `sgif`: incêndios rurais por freguesia;
+- `apri`: zonas de risco de inundação da APA.
+
+## 8. Receber as melhorias do modelo
+
+Quando o modelo tiver melhorias, aparece na sua cópia a mensagem *"This branch is X commits behind"*. Carregue em **Sync fork → Update branch**. A sua configuração não é afetada, porque o modelo nunca altera o `config.js`, o `municipio/` nem o `manifest.webmanifest`. Se a melhoria trouxer ficheiros novos para o servidor, as notas da alteração explicam o que colar no Apps Script.
+
+## 9. Alojar num servidor da Câmara
+
+O painel é feito só de ficheiros estáticos (HTML, JavaScript, imagens). Qualquer servidor web os serve, sem base de dados: basta copiar a pasta inteira. O servidor em Apps Script continua a funcionar como está.
+
+## 10. Ajuda e propostas
+
+Use as **Issues** do repositório do modelo, `github.com/protecao-civil-cavado/painel-ccom-modelo/issues`. As propostas ficam visíveis para todos os municípios.

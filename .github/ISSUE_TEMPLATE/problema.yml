@@ -1,0 +1,27 @@
+name: Problema
+description: Algo não funciona como devia
+title: "[Problema] "
+labels: ["problema"]
+body:
+  - type: input
+    id: municipio
+    attributes:
+      label: Município
+    validations:
+      required: true
+  - type: textarea
+    id: descricao
+    attributes:
+      label: O que aconteceu
+      description: O que estava a fazer, o que esperava e o que apareceu. Junte uma captura de ecrã, sem dados reservados.
+    validations:
+      required: true
+  - type: input
+    id: quando
+    attributes:
+      label: Quando (data e hora aproximadas)
+  - type: dropdown
+    id: urgencia
+    attributes:
+      label: Impede o uso no dia a dia?
+      options: [Sim, Não]
