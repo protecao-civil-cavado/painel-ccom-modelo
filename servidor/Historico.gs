@@ -210,6 +210,7 @@ function historicoGet_(e, sessao) {
   if (HIST.PERFIS.indexOf(String(sessao && sessao.id || '').toUpperCase()) < 0) return authJson_({ erro: 'sem_acesso' });
   var p = (e && e.parameter) || {};
   var todas = p.todas === '1', vp = p.vp === '1';
+  if ((todas || vp) && !sessao.rel) return authJson_({ erro: 'sem_acesso' });   // detalhe completo: só contas com "Acesso aos relatórios"
   var re = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/;
   if (!re.test(p.de || '') || !re.test(p.ate || '') || p.de >= p.ate) return authJson_({ erro: 'periodo' });
   var dias = (new Date(p.ate + ':00Z') - new Date(p.de + ':00Z')) / 864e5;

@@ -70,7 +70,7 @@ function briefingPost_(o) {
   if (!/^(bf|md|nc)_/.test(String(o.acao || ''))) return null;
   const a = authDeToken_(o.t);
   if (!a) return authJson_({ ok: false, erro: 'sessao' });
-  if (BF.PERFIS.indexOf(String(a.id).toUpperCase()) < 0) return authJson_({ ok: false, erro: 'sem_acesso' });
+  if (!a.rel) return authJson_({ ok: false, erro: 'sem_acesso' });   // só contas com "Acesso aos relatórios" (Gerir contas)
   try {
     const seg = bfDia_(o.seg), ag = bfAgora_();
     if (o.acao === 'bf_get') {
@@ -94,7 +94,7 @@ function briefingPost_(o) {
         }
         const notas = {}; Object.keys(o.notas || {}).slice(0, 20).forEach(function (k) { notas[bfTxt_(k, 30)] = bfTxt_(o.notas[k], 4000); });
         bfEscreve_('Briefings', { seg: seg, numero: numero, participantes: bfTxt_((o.participantes || []).join('; '), 500), notas: JSON.stringify(notas),
-          estado: o.fechar || (b && b.estado === 'Fechado') ? 'Fechado' : 'Em preparação', alterado_por: a.id, alterado_em: ag }, b ? b._l : null);
+          estado: o.fechar || (b && b.estado === 'Fechado') ? 'Fechado' : 'Em preparação', alterado_por: authQuem_(a), alterado_em: ag }, b ? b._l : null);
         return authJson_({ ok: true, numero: numero });
       }
       if (o.acao === 'md_gravar' || o.acao === 'nc_gravar') {
@@ -105,10 +105,10 @@ function briefingPost_(o) {
                      : { tipo: BF.TIPOS_NC.indexOf(r.tipo) >= 0 ? r.tipo : 'Outra', descricao: bfTxt_(r.descricao, 600), unidade: bfTxt_(r.unidade, 60),
                          prioridade: BF.PRIO.indexOf(r.prioridade) >= 0 ? r.prioridade : 'Média', estado: BF.EST_NC.indexOf(r.estado) >= 0 ? r.estado : 'Identificada' };
         if (!v.descricao) return authJson_({ ok: false, erro: 'Falta a descrição.' });
-        if (ex) { bfEscreve_(n, Object.assign(bfLimpa_(ex), v, { alterado_por: a.id, alterado_em: ag }), ex._l); return authJson_({ ok: true, id: ex.id }); }
+        if (ex) { bfEscreve_(n, Object.assign(bfLimpa_(ex), v, { alterado_por: authQuem_(a), alterado_em: ag }), ex._l); return authJson_({ ok: true, id: ex.id }); }
         if (!seg) return authJson_({ ok: false, erro: 'data' });
         const id = (md ? 'MD' : 'NC') + Utilities.formatDate(new Date(), 'Europe/Lisbon', 'yyMMddHHmmss') + Math.floor(Math.random() * 90 + 10);
-        bfEscreve_(n, Object.assign({ id: id, seg: seg, criado_por: a.id, criado_em: ag }, v));
+        bfEscreve_(n, Object.assign({ id: id, seg: seg, criado_por: authQuem_(a), criado_em: ag }, v));
         return authJson_({ ok: true, id: id });
       }
       if (o.acao === 'md_apagar' || o.acao === 'nc_apagar') {

@@ -181,7 +181,7 @@ function situacoesPost_(o) {
         };
         if (r.criterios !== undefined) v.criterios = siCrit_(r.criterios);
         if (!v.titulo) return authJson_({ ok: false, erro: 'Indique o título da situação.' });
-        return authJson_({ ok: true, id: siGravarLinha_('Situacoes', r.id, v, a.id, 'SI') });
+        return authJson_({ ok: true, id: siGravarLinha_('Situacoes', r.id, v, authQuem_(a), 'SI') });
       }
       if (o.acao === 'si_avaliar') {
         const r2 = verificarSituacoes(String(o.id || ''));
@@ -201,7 +201,7 @@ function situacoesPost_(o) {
         const v = { sit: String(r.sit), descricao: siTxt_(r.descricao, 500), responsavel: siTxt_(r.responsavel, 120),
                     prazo: siData_(r.prazo), estado: siEnum_(r.estado, SI_CFG.EST_AC, 'Pendente'), obs: siTxt_(r.obs, 500) };
         if (!v.descricao) return authJson_({ ok: false, erro: 'Descreva a ação ou decisão.' });
-        return authJson_({ ok: true, id: siGravarLinha_('Acoes', r.id, v, a.id, 'AC') });
+        return authJson_({ ok: true, id: siGravarLinha_('Acoes', r.id, v, authQuem_(a), 'AC') });
       }
       if (o.acao === 'si_acao_apagar') {
         return authJson_({ ok: siApagarLinhas_('Acoes', function (x) { return x.id === String(o.id || ''); }) > 0 });
@@ -210,10 +210,10 @@ function situacoesPost_(o) {
         if (siLinha_('Situacoes', r.sit) < 0) return authJson_({ ok: false, erro: 'Situação não encontrada.' });
         const txt = siTxt_(r.texto, 2000);
         if (!txt) return authJson_({ ok: false, erro: 'Escreva o registo.' });
-        return authJson_({ ok: true, id: siGravarLinha_('Diario', null, { sit: String(r.sit), data: siAgora_(), texto: txt, autor: a.id }, a.id, 'DI') });
+        return authJson_({ ok: true, id: siGravarLinha_('Diario', null, { sit: String(r.sit), data: siAgora_(), texto: txt, autor: authQuem_(a) }, authQuem_(a), 'DI') });
       }
       if (o.acao === 'si_diario_apagar') {
-        return authJson_({ ok: siApagarLinhas_('Diario', function (x) { return x.id === String(o.id || '') && (x.autor === a.id || perfil === 'CORMPC'); }) > 0 });
+        return authJson_({ ok: siApagarLinhas_('Diario', function (x) { return x.id === String(o.id || '') && (x.autor === authQuem_(a) || x.autor === a.id || perfil === 'CORMPC'); }) > 0 });
       }
       if (o.acao === 'si_carregar') {
         if (siLinha_('Situacoes', r.sit) < 0) return authJson_({ ok: false, erro: 'Situação não encontrada.' });
@@ -225,7 +225,7 @@ function situacoesPost_(o) {
         const id = siGravarLinha_('Anexos', null, {
           sit: String(r.sit), nome: nome, tipo: siEnum_(r.tipo, SI_CFG.TIPOS_AN, 'Outro'), mime: f.getMimeType(),
           tamanho: String(bytes.length), drive_id: f.getId(), descricao: siTxt_(r.descricao, 300), data_doc: siData_(r.data_doc)
-        }, a.id, 'AN');
+        }, authQuem_(a), 'AN');
         return authJson_({ ok: true, id: id });
       }
       if (o.acao === 'si_anexo_apagar') {

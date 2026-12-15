@@ -72,7 +72,7 @@ O servidor trata dos acessos, guarda os dados reservados (situações, gelo, pla
 2. O ficheiro `Código.gs` que aparece tem de ficar em **primeiro lugar**. Apague o conteúdo e cole o de `servidor/Codigo.gs`. No bloco **MUNICÍPIO**, no início, preencha o nome do concelho e os restantes campos.
 3. Para cada um dos outros ficheiros da pasta `servidor/`, carregue em **+ → Script**, dê-lhe o mesmo nome sem `.gs` (por exemplo `Auth`) e cole o conteúdo.
 4. Grave (ícone da disquete).
-5. Na barra de cima, escolha a função **`inicializarAcessos`** e carregue em **Executar**. Autorize o acesso quando o Google pedir. O **registo de execução** mostra uma vez as palavras-passe iniciais das contas. Copie-as para um local seguro.
+5. Na barra de cima, escolha a função **`inicializarAcessos`** e carregue em **Executar**. Autorize o acesso quando o Google pedir. O **registo de execução** mostra uma vez a palavra-passe da conta de arranque **CORMPC**. Copie-a para um local seguro.
 6. Execute também os instaladores dos módulos que vai usar: `instalarSituacoes`, `instalarGelo`, `instalarProgramacao`, `instalarBriefing`, `instalarEquipas`, `instalarHistorico`, `instalarFotosVP`. Cada um cria a sua folha ou pasta reservada no Drive.
 7. Carregue em **Implementar → Nova implementação**:
    - em *Tipo*, escolha **Aplicação Web**;
@@ -95,13 +95,24 @@ Sempre que alterar um ficheiro do servidor, crie uma nova versão em **Implement
 | `GELO_ENVIO` | `teste` para enviar tudo só ao Coordenador enquanto revê os textos |
 | `GH_TOKEN_APP` | Chave do GitHub para pôr a previsão do painel na app (`instalarPrevisaoApp`) |
 
-## 5. Primeiro acesso
+## 5. Primeiro acesso e contas
 
-Abra o endereço do painel e entre com a conta **CORMPC** e a palavra-passe do registo.
+Cada pessoa entra com a sua conta (ex.: `JOANA.SILVA`). As contas não são por entidade: cada uma tem um **perfil**, que define o que vê e edita: CORMPC, SMPC, CCOM, CMPC, ULPC, DIRIGENTES ou EQUIPAS. Os perfis estão definidos em `servidor/Auth.gs`.
 
-As contas são por entidade: CORMPC (administrador), SMPC, CCOM, CMPC, ULPC, DIRIGENTES e EQUIPAS. O que cada uma vê está definido em `servidor/Auth.gs`.
+1. Abra o endereço do painel e entre com o utilizador **CORMPC** e a palavra-passe do registo. É uma conta de arranque, só para criar a primeira conta pessoal.
+2. Carregue no seu nome, no cabeçalho, e depois em **👥 Gerir contas**.
+3. Crie a sua conta pessoal, com o perfil CORMPC e **Administrador** assinalado. A palavra-passe aparece uma única vez: copie-a. A partir deste momento, a conta CORMPC deixa de entrar.
+4. Entre com a sua conta e crie as restantes: uma por pessoa, com o perfil adequado. Entregue a cada pessoa a sua palavra-passe. Cada um muda-a depois em **Alterar a minha palavra-passe**.
 
-Mude as palavras-passe no primeiro acesso, no botão do perfil (canto inferior direito). Entregue a cada entidade só a palavra-passe da sua conta.
+Em cada conta pode assinalar **Acesso aos relatórios**. Só as contas com essa caixa assinalada veem o Relatório, o Período, o Relatório ao executivo e o Briefing semanal, seja qual for o perfil.
+
+Desativar uma conta termina de imediato as sessões dessa pessoa. Se um dia todas as contas de administrador ficarem inacessíveis, execute `abrirContaCorMPC` no Apps Script: a conta CORMPC volta a entrar, com uma palavra-passe nova escrita no registo. Feche-a depois com `fecharContaCorMPC`.
+
+### Fotografias do Relatório ao executivo
+
+Copie as fotos das ocorrências para a pasta criada por `instalarFotosVP`. Se as puser numa subpasta com o n.º da ocorrência no início do nome (ex.: `20014321 Nome da freguesia`), o painel associa-as a essa ocorrência. As restantes são associadas pelo dia e pela hora, e podem ser mudadas à mão no relatório.
+
+O Relatório ao executivo também inclui o planeamento da semana seguinte, vindo do Planeamento, e o pessoal e os meios e equipamentos, vindos do Briefing semanal. Todas estas partes são editáveis antes de gerar o PDF.
 
 ## 6. Confirmar que funciona
 

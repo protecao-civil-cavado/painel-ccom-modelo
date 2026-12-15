@@ -1,20 +1,34 @@
 /**
- * Acesso ao painel CCOM por utilizador e palavra-passe (1 conta por entidade).
+ * Acesso ao painel CCOM por contas individuais (uma por pessoa) e perfis de acesso.
  *
- * Ficheiro ADICIONAL no mesmo projeto do Code.gs. Define doPost (login, sessão, alteração de palavra-passe) e as
- * regras de quem vê o quê. A proteção é feita AQUI, no servidor: os dados do Ifprotec só saem com uma sessão válida
- * de um perfil que tenha o módulo "ifprotec". As palavras-passe nunca ficam no painel nem neste ficheiro: ficam
- * nas Propriedades do script, só como "hash" com sal (não é possível ler a palavra-passe original).
+ * Ficheiro ADICIONAL no mesmo projeto do Code.gs. Define doPost (login, sessão, palavras-passe, gestão de contas) e as
+ * regras de quem vê o quê. A proteção é feita AQUI, no servidor: os dados só saem com uma sessão válida de uma conta
+ * cujo perfil tenha o módulo respetivo. As palavras-passe nunca ficam no painel nem neste ficheiro: ficam nas
+ * Propriedades do script, só como "hash" com sal (não é possível ler a palavra-passe original).
  *
- * Contas (utilizador = nome da entidade, sem distinguir maiúsculas): CORMPC (administrador), SMPC, CCOM, CMPC, ULPC,
- * EQUIPAS (equipas do SMPC no terreno, só o ecrã de registo de ocorrências; ver Equipas.gs).
+ * PERFIS (AUTH_PERFIS): CORMPC, SMPC, CCOM, CMPC, ULPC, EQUIPAS, DIRIGENTES. Definem o que se vê e edita.
+ * Já não servem para entrar: cada pessoa tem a sua conta (ex.: JOANA.SILVA), com um perfil.
+ * ACESSO AOS RELATÓRIOS (Relatório, Período, Relatório VP, Briefing semanal): por conta, caixa "Acesso aos relatórios"
+ * em Gerir contas, independente do perfil. Fica em sessao.rel (ver Briefing.gs, Historico.gs, FotosVP.gs).
+ * CONTAS: criadas, alteradas, desativadas e apagadas no painel, por quem tenha conta de administrador
+ * (botão do utilizador > Gerir contas). Ficam nas Propriedades do script (AUTH_C_<CONTA>).
  *
- * Passos: 1) colar este ficheiro no projeto; 2) correr "inicializarAcessos" no editor: cria as palavras-passe que
- * faltarem e escreve-as UMA vez no registo de execução; 3) Implementar > Gerir implementações > editar > Nova versão.
- * Para pôr uma palavra-passe nova: no painel, com a conta CORMPC (botão do perfil), ou no editor com "repor('CCOM')".
+ * Arranque: enquanto não existir nenhuma conta individual ativa de administrador, a conta CORMPC (antiga) continua a
+ * entrar, para o CorMPC criar a sua conta pessoal com administrador. Logo que essa conta exista, a CORMPC fecha.
+ * Se todas as contas de administrador ficarem inacessíveis, correr "abrirContaCorMPC" no editor (gera palavra-passe
+ * nova para CORMPC e reabre-a até se correr "fecharContaCorMPC").
+ *
+ * Instalar: 1) colar este ficheiro; 2) correr "inicializarAcessos" (cria o segredo das sessões e copia as contas de
+ * AUTH_UTILIZADORES); 3) Implementar > Gerir implementações > editar > Nova versão.
  * Para terminar todas as sessões de imediato: correr "terminarTodasAsSessoes".
  */
 const AUTH = { SESSAO_H: 168, MAX_FALHAS: 5, BLOQUEIO_MIN: 15, PW_MIN: 10 };
+
+/** Contas criadas antes da gestão no painel. São copiadas uma vez para as Propriedades do script (com a mesma
+ *  palavra-passe) e a partir daí geridas no painel. Pode ficar vazio. */
+const AUTH_UTILIZADORES = {
+  // 'NOME.APELIDO': { perfil: 'SMPC', nome: 'Nome Apelido (SMPC)', admin: false, relatorios: true }
+};
 
 const AUTH_ENTIDADES = { CORMPC: 'CorMPC', SMPC: 'SMPC', CCOM: 'CCOM', CMPC: 'CMPC', ULPC: 'ULPC', EQUIPAS: 'Equipas SMPC', DIRIGENTES: 'Dirigentes SMPC' };
 
@@ -74,7 +88,7 @@ function authTokenPara_(id) {
   const sig = Utilities.base64EncodeWebSafe(Utilities.computeHmacSha256Signature(payload, authSegredo_()));
   return { t: payload + '.' + sig, exp: exp };
 }
-/** Devolve {id, exp} se o token for válido, senão null. */
+/** Devolve a sessão do token, ou null. id = PERFIL (é o que os outros ficheiros verificam); utilizador = conta. */
 function authDeToken_(t) {
   try {
     if (!t) return null;
@@ -83,36 +97,126 @@ function authDeToken_(t) {
     const sig = Utilities.base64EncodeWebSafe(Utilities.computeHmacSha256Signature(p[0], authSegredo_()));
     if (!authIgual_(sig, p[1])) return null;
     const dec = Utilities.newBlob(Utilities.base64DecodeWebSafe(p[0])).getDataAsString().split('|');
-    const id = dec[0], exp = Number(dec[1]);
-    if (!AUTH_PERFIS[id] || !(exp > Date.now())) return null;
-    return { id: id, exp: exp };
+    const conta = dec[0], exp = Number(dec[1]), c = authConta_(conta);
+    if (!c || !(exp > Date.now())) return null;
+    return { id: c.perfil, utilizador: conta, nome: c.nome, admin: c.admin, rel: c.rel, exp: exp };
   } catch (e) { return null; }
+}
+/** Nome de quem fez a alteração, para gravar nos registos (criado_por, alterado_por, autor). */
+function authQuem_(a) { return a ? (a.nome || a.utilizador || a.id) : ''; }
+
+/* ---------- Contas individuais (Propriedades do script) ---------- */
+function authLerConta_(id) {
+  const v = authProp_('AUTH_C_' + id);
+  if (!v) return null;
+  try { return JSON.parse(v); } catch (e) { return null; }
+}
+function authGravarConta_(id, c) { authSet_('AUTH_C_' + id, JSON.stringify(c)); }
+/** Copia uma vez as contas de AUTH_UTILIZADORES para as Propriedades (mantém a palavra-passe já definida). */
+function authMigrar_() {
+  if (authProp_('AUTH_MIGRADO') === '3') return;
+  Object.keys(AUTH_UTILIZADORES).forEach(function (id) {
+    const u = AUTH_UTILIZADORES[id], c = authLerConta_(id);
+    if (!AUTH_PERFIS[u.perfil]) return;
+    if (!c) authGravarConta_(id, { nome: u.nome || id, perfil: u.perfil, admin: u.admin === true, relatorios: u.relatorios === true, ativo: true, criado: new Date().toISOString(), por: 'migração' });
+    else if (c.relatorios === undefined && u.relatorios === true) { c.relatorios = true; authGravarConta_(id, c); }
+  });
+  authSet_('AUTH_MIGRADO', '3');
+}
+function authTodasContas_() {
+  authMigrar_();
+  const P = PropertiesService.getScriptProperties().getProperties(), r = [];
+  Object.keys(P).forEach(function (k) {
+    if (k.indexOf('AUTH_C_') !== 0) return;
+    try { const c = JSON.parse(P[k]); c.id = k.slice(7); r.push(c); } catch (e) { }
+  });
+  return r.sort(function (a, b) { return String(a.nome).localeCompare(String(b.nome), 'pt'); });
+}
+function authHaAdmin_() { return authTodasContas_().some(function (c) { return c.ativo && c.admin && AUTH_PERFIS[c.perfil]; }); }
+/** A conta antiga CORMPC só entra no arranque (sem administrador individual) ou se for reaberta no editor. */
+function authCorMPCAberta_() { return authProp_('AUTH_CORMPC_ABERTA') === 'sim' || !authHaAdmin_(); }
+
+/** Conta -> {perfil, nome, admin}; null se não existir, estiver desativada ou não puder entrar. */
+function authConta_(id) {
+  id = String(id || '').toUpperCase();
+  if (id === 'CORMPC') return authCorMPCAberta_() ? { perfil: 'CORMPC', nome: 'CorMPC (conta de arranque)', admin: true, rel: true, arranque: true } : null;
+  if (AUTH_PERFIS[id]) return null; // as restantes contas de entidade são só perfis
+  authMigrar_();
+  const c = authLerConta_(id);
+  if (!c || !c.ativo || !AUTH_PERFIS[c.perfil]) return null;
+  return { perfil: c.perfil, nome: c.nome || id, admin: !!c.admin, rel: !!c.relatorios };
 }
 function authTem_(id, modulo) {
   const p = AUTH_PERFIS[id];
   return !!p && (p.ver.indexOf(modulo) >= 0 || p.editar.indexOf(modulo) >= 0);
 }
-function authResposta_(id, tk) {
-  const p = AUTH_PERFIS[id];
-  return { ok: true, t: tk.t, exp: tk.exp, id: id, nome: AUTH_ENTIDADES[id], ver: p.ver, editar: p.editar, admin: !!p.admin };
+function authResposta_(conta, tk) {
+  const c = authConta_(conta), p = AUTH_PERFIS[c.perfil];
+  return { ok: true, t: tk.t, exp: tk.exp, id: c.perfil, utilizador: conta, nome: c.nome, ver: p.ver, editar: p.editar, admin: c.admin, rel: !!c.rel, arranque: !!c.arranque };
 }
 
 function authLogin_(o) {
   const id = String(o.u || '').trim().toUpperCase();
   const pw = String(o.p || '');
   const cache = CacheService.getScriptCache();
-  const chave = 'auth_f_' + (AUTH_PERFIS[id] ? id : 'x');
+  const existe = !!authConta_(id);
+  const chave = 'auth_f_' + (existe ? id : 'x');
   const falhas = Number(cache.get(chave) || 0);
   if (falhas >= AUTH.MAX_FALHAS) return { ok: false, erro: 'Demasiadas tentativas. Aguarde ' + AUTH.BLOQUEIO_MIN + ' minutos.' };
-  const hash = AUTH_PERFIS[id] ? authProp_('AUTH_H_' + id) : null;
-  const sal = AUTH_PERFIS[id] ? authProp_('AUTH_S_' + id) : null;
+  const hash = existe ? authProp_('AUTH_H_' + id) : null;
+  const sal = existe ? authProp_('AUTH_S_' + id) : null;
   if (!hash || !sal || !authIgual_(authHash_(sal, pw), hash)) {
     cache.put(chave, String(falhas + 1), AUTH.BLOQUEIO_MIN * 60);
     Utilities.sleep(1200);
     return { ok: false, erro: 'Utilizador ou palavra-passe incorretos.' };
   }
   cache.remove(chave);
+  const c = authLerConta_(id);
+  if (c) { c.ultimo = new Date().toISOString(); authGravarConta_(id, c); }
   return authResposta_(id, authTokenPara_(id));
+}
+
+/* ---------- Gestão de contas no painel (só administradores) ---------- */
+const AUTH_ID_RE = /^[A-Z0-9]+([._-][A-Z0-9]+)*$/;
+function authContasPost_(o, a) {
+  if (!a.admin) return { ok: false, erro: 'Sem permissão.' };
+  const perfis = Object.keys(AUTH_PERFIS).map(function (k) { return { id: k, nome: AUTH_ENTIDADES[k] || k }; });
+  if (o.acao === 'contas_lista') {
+    return { ok: true, perfis: perfis, eu: a.utilizador, arranque: a.utilizador === 'CORMPC',
+      contas: authTodasContas_().map(function (c) { return { id: c.id, nome: c.nome, perfil: c.perfil, admin: !!c.admin, relatorios: !!c.relatorios, ativo: !!c.ativo, criado: c.criado || '', ultimo: c.ultimo || '', tem_pw: !!authProp_('AUTH_H_' + c.id) }; }) };
+  }
+  const id = String(o.id || '').trim().toUpperCase();
+  if (!AUTH_ID_RE.test(id) || id.length < 3 || id.length > 40) return { ok: false, erro: 'Utilizador inválido: use letras sem acentos, números e pontos (ex.: JOAO.SILVA).' };
+  if (AUTH_PERFIS[id]) return { ok: false, erro: id + ' é o nome de um perfil; escolha outro utilizador.' };
+  const proprio = id === a.utilizador, atual = authLerConta_(id);
+  if (o.acao === 'contas_gravar') {
+    const nome = String(o.nome || '').trim().slice(0, 80), perfil = String(o.perfil || '').toUpperCase();
+    if (!nome) return { ok: false, erro: 'Indique o nome.' };
+    if (!AUTH_PERFIS[perfil]) return { ok: false, erro: 'Perfil desconhecido.' };
+    const admin = o.admin === true, ativo = o.ativo !== false, relatorios = o.relatorios === true;
+    if (o.novo && atual) return { ok: false, erro: 'Já existe a conta ' + id + '.' };
+    if (!o.novo && !atual) return { ok: false, erro: 'Conta desconhecida.' };
+    if (proprio && (!admin || !ativo)) return { ok: false, erro: 'Não pode retirar a administração nem desativar a sua própria conta.' };
+    const c = atual || { criado: new Date().toISOString(), por: a.utilizador };
+    c.nome = nome; c.perfil = perfil; c.admin = admin; c.relatorios = relatorios; c.ativo = ativo; c.alterado = new Date().toISOString(); c.alterado_por = a.utilizador;
+    authGravarConta_(id, c);
+    const r = { ok: true, id: id };
+    if (o.novo) { r.pw = authGerar_(); authPw_(id, r.pw); }
+    return r;
+  }
+  if (o.acao === 'contas_repor') {
+    if (!atual) return { ok: false, erro: 'Conta desconhecida.' };
+    const pw = authGerar_(); authPw_(id, pw);
+    return { ok: true, id: id, pw: pw };
+  }
+  if (o.acao === 'contas_apagar') {
+    if (!atual) return { ok: false, erro: 'Conta desconhecida.' };
+    if (proprio) return { ok: false, erro: 'Não pode apagar a sua própria conta.' };
+    const P = PropertiesService.getScriptProperties();
+    ['AUTH_C_', 'AUTH_H_', 'AUTH_S_'].forEach(function (k) { P.deleteProperty(k + id); });
+    return { ok: true };
+  }
+  return null;
 }
 
 /** Chamado pelo doPost. */
@@ -120,17 +224,32 @@ function authPost_(o) {
   if (o.acao === 'login') return authJson_(authLogin_(o));
   if (o.acao === 'sessao') {
     const a = authDeToken_(o.t);
-    return authJson_(a ? authResposta_(a.id, { t: o.t, exp: a.exp }) : { ok: false, erro: 'sessao' });
+    return authJson_(a ? authResposta_(a.utilizador, { t: o.t, exp: a.exp }) : { ok: false, erro: 'sessao' });
   }
-  if (o.acao === 'pw') {
+  if (String(o.acao || '').indexOf('contas_') === 0) {
     const a = authDeToken_(o.t);
     if (!a) return authJson_({ ok: false, erro: 'sessao' });
-    if (!AUTH_PERFIS[a.id].admin) return authJson_({ ok: false, erro: 'Sem permissão.' });
-    const alvo = String(o.entidade || '').toUpperCase();
-    const nova = String(o.nova || '');
-    if (!AUTH_PERFIS[alvo]) return authJson_({ ok: false, erro: 'Entidade desconhecida.' });
+    const r = authContasPost_(o, a);
+    return r ? authJson_(r) : null;
+  }
+  if (o.acao === 'pwpropria') {
+    // Cada conta muda a sua própria palavra-passe, confirmando a atual.
+    const a = authDeToken_(o.t);
+    if (!a) return authJson_({ ok: false, erro: 'sessao' });
+    const id = a.utilizador, nova = String(o.nova || ''), atual = String(o.atual || '');
+    const cache = CacheService.getScriptCache(), chave = 'auth_f_' + id;
+    const falhas = Number(cache.get(chave) || 0);
+    if (falhas >= AUTH.MAX_FALHAS) return authJson_({ ok: false, erro: 'Demasiadas tentativas. Aguarde ' + AUTH.BLOQUEIO_MIN + ' minutos.' });
+    const hash = authProp_('AUTH_H_' + id), sal = authProp_('AUTH_S_' + id);
+    if (!hash || !sal || !authIgual_(authHash_(sal, atual), hash)) {
+      cache.put(chave, String(falhas + 1), AUTH.BLOQUEIO_MIN * 60);
+      Utilities.sleep(1200);
+      return authJson_({ ok: false, erro: 'A palavra-passe atual não está certa.' });
+    }
     if (nova.length < AUTH.PW_MIN) return authJson_({ ok: false, erro: 'A palavra-passe deve ter pelo menos ' + AUTH.PW_MIN + ' caracteres.' });
-    authPw_(alvo, nova);
+    if (nova === atual) return authJson_({ ok: false, erro: 'A nova palavra-passe tem de ser diferente da atual.' });
+    cache.remove(chave);
+    authPw_(id, nova);
     return authJson_({ ok: true });
   }
   return null;
@@ -154,25 +273,30 @@ function doPost(e) {
   return authJson_({ ok: false, erro: 'Ação desconhecida.' });
 }
 
-/** Executar no editor. Cria o que faltar e escreve as palavras-passe geradas no registo de execução. */
+/** Executar no editor ao instalar: cria o segredo das sessões e copia as contas de AUTH_UTILIZADORES. */
 function inicializarAcessos() {
   authSegredo_();
-  const linhas = [];
-  Object.keys(AUTH_PERFIS).forEach(function (id) {
-    if (authProp_('AUTH_H_' + id)) { linhas.push(id + ': já tem palavra-passe (não alterada)'); return; }
-    const pw = authGerar_();
-    authPw_(id, pw);
-    linhas.push(id + ': ' + pw);
-  });
-  Logger.log('Utilizador = nome da entidade. Guarde estas palavras-passe e entregue cada uma só à entidade respetiva:\n' + linhas.join('\n'));
+  authMigrar_();
+  const linhas = authTodasContas_().map(function (c) { return c.id + ' · ' + c.nome + ' · ' + c.perfil + (c.admin ? ' · administrador' : '') + (c.relatorios ? ' · relatórios' : '') + (c.ativo ? '' : ' · DESATIVADA') + (authProp_('AUTH_H_' + c.id) ? '' : ' · SEM PALAVRA-PASSE'); });
+  if (!authProp_('AUTH_H_CORMPC')) { const pw = authGerar_(); authPw_('CORMPC', pw); linhas.push('CORMPC (arranque): ' + pw); }
+  Logger.log('Contas:\n' + (linhas.join('\n') || '(nenhuma)') + '\n\nConta de arranque CORMPC ' + (authCorMPCAberta_() ? 'ABERTA: entre com ela e crie a sua conta pessoal de administrador no painel.' : 'fechada (já existe administrador).'));
 }
-/** Gera uma palavra-passe nova para uma entidade, ex.: repor('CCOM'). */
+/** Gera uma palavra-passe nova para uma conta, ex.: repor('JOANA.SILVA'). No painel faz-se em Gerir contas. */
 function repor(id) {
   id = String(id || '').toUpperCase();
-  if (!AUTH_PERFIS[id]) throw new Error('Entidade desconhecida: ' + id);
+  if (!authLerConta_(id) && id !== 'CORMPC') throw new Error('Conta desconhecida: ' + id);
   const pw = authGerar_();
   authPw_(id, pw);
   Logger.log(id + ': ' + pw);
+}
+/** Recuperação: reabre a conta CORMPC com palavra-passe nova (escrita no registo). Fechar depois com fecharContaCorMPC. */
+function abrirContaCorMPC() {
+  const pw = authGerar_(); authPw_('CORMPC', pw); authSet_('AUTH_CORMPC_ABERTA', 'sim');
+  Logger.log('Conta CORMPC reaberta. Utilizador: CORMPC · palavra-passe: ' + pw);
+}
+function fecharContaCorMPC() {
+  PropertiesService.getScriptProperties().deleteProperty('AUTH_CORMPC_ABERTA');
+  Logger.log(authHaAdmin_() ? 'Conta CORMPC fechada.' : 'Ainda não há conta individual de administrador: a CORMPC continua a entrar até existir uma.');
 }
 /** Invalida todas as sessões abertas (todos têm de voltar a entrar). */
 function terminarTodasAsSessoes() {

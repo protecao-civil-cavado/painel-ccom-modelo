@@ -231,6 +231,12 @@ body{padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-ri
 #geOv{position:fixed;inset:0;background:rgba(2,6,23,.8);z-index:10001;display:none;align-items:center;justify-content:center}#geOv.on{display:flex}
 #geBox{background:#0f172a;border:1px solid #334155;border-radius:12px;width:min(980px,97vw);max-height:92vh;display:flex;flex-direction:column;overflow:hidden}#geBox .rh{display:flex;justify-content:space-between;align-items:center;padding:8px 14px;border-bottom:1px solid #334155}#geBox h3{margin:0;font-size:15px}#geFecha{background:none;border:0;color:#e2e8f0;font-size:24px;cursor:pointer;line-height:1}
 #geBox .geG{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:0;overflow:auto}#geBox .geL,#geBox .geF{padding:10px 14px;display:grid;gap:8px;align-content:start}#geBox .geL{border-right:1px solid #334155}
+#accOv{position:fixed;inset:0;background:rgba(2,6,23,.8);z-index:10001;display:none;align-items:center;justify-content:center}#accOv.on{display:flex}
+#accBox{background:#0f172a;border:1px solid #334155;border-radius:12px;width:min(1000px,97vw);max-height:92vh;display:flex;flex-direction:column;overflow:hidden}#accBox .rh{display:flex;justify-content:space-between;align-items:center;padding:8px 14px;border-bottom:1px solid #334155}#accBox h3{margin:0;font-size:15px}#accFecha{background:none;border:0;color:#e2e8f0;font-size:24px;cursor:pointer;line-height:1}
+#accBox .accG{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);overflow:auto}#accBox .accL,#accBox .accF{padding:10px 14px;display:grid;gap:8px;align-content:start}#accBox .accL{border-right:1px solid #334155}#accBox label{display:grid;gap:3px;font-size:12px;color:#cbd5e1}#accBox input:not([type=checkbox]),#accBox select{width:100%;box-sizing:border-box}#accBox label.ck{display:flex;gap:6px;align-items:center}
+#accTab{width:100%;border-collapse:collapse;font-size:12px}#accTab th{text-align:left;color:#94a3b8;font-weight:600;border-bottom:1px solid #334155;padding:4px}#accTab td{padding:5px 4px;border-bottom:1px solid #1e293b;cursor:pointer}#accTab tr.sel td{background:#0d1a30}#accTab tr.off td{opacity:.5}#accTab small{color:#94a3b8}
+#accPw{display:none;background:#052e16;border:1px solid #16a34a;border-radius:8px;padding:10px;font-size:13px}#accPw code{font-size:17px;letter-spacing:1px;user-select:all;color:#bbf7d0}
+@media(max-width:760px){#accBox .accG{grid-template-columns:1fr}#accBox .accL{border-right:0;border-bottom:1px solid #334155}}
 #geLista .geI{padding:6px 8px;border:1px solid #334155;border-radius:8px;cursor:pointer;font-size:12px;margin-bottom:5px}#geLista .geI.sel{border-color:#38bdf8;background:#0d1a30}#geLista .geI.off{opacity:.5}#geLista small{color:#94a3b8;display:block}
 #geBox label{display:grid;gap:3px;font-size:12px;color:#cbd5e1}#geBox input[type=text],#geBox input:not([type]),#geBox textarea{width:100%;box-sizing:border-box}#geBox .geRow{display:grid;grid-template-columns:1fr 1fr;gap:8px}#geTesteOut{white-space:pre-wrap;font-size:11px;color:#cbd5e1;background:#0b1220;border:1px solid #334155;border-radius:8px;padding:8px;max-height:220px;overflow:auto}
 #rpOv,#vpOv,#pgOv,#bfOv,#siOv{position:fixed;inset:0;background:rgba(2,6,23,.8);z-index:10001;display:none;align-items:center;justify-content:center}
@@ -446,17 +452,20 @@ body.terreno #eqOv{background:#0f172a}body.terreno #eqBox{width:100vw;height:100
 </head>
 <body>
 <div id="loginOv" role="dialog" aria-modal="true" aria-labelledby="lgTit"><form id="loginBox" autocomplete="on">
-  <h2 id="lgTit" style="text-transform:uppercase">CCOM {{MUN}}</h2><div class="sub">Centro de Coordenação Operacional Municipal · Apoio à Decisão<br>Acesso reservado. Entre com o utilizador e a palavra-passe da sua entidade.</div>
+  <h2 id="lgTit" style="text-transform:uppercase">CCOM {{MUN}}</h2><div class="sub">Centro de Coordenação Operacional Municipal · Apoio à Decisão<br>Acesso reservado. Entre com o seu utilizador pessoal (ex.: NOME.APELIDO) e a sua palavra-passe.</div>
   <label for="lgU">Utilizador</label><input id="lgU" name="username" autocomplete="username" autocapitalize="characters" spellcheck="false" required>
   <label for="lgP">Palavra-passe</label><input id="lgP" name="password" type="password" autocomplete="current-password" required>
   <div id="lgMsg" role="alert"></div><button id="lgOk" type="submit">Entrar</button></form></div>
 <div id="usrOv" role="dialog" aria-modal="true"><div id="usrBox">
   <h3 id="usrTit">Sessão</h3><div id="usrInfo" style="font-size:12px;color:#94a3b8;margin-top:4px"></div>
   <button class="sec" id="usrSai" type="button">Terminar sessão</button>
-  <div id="usrAdm" style="display:none"><hr><h3 style="font-size:13px">Alterar palavra-passe de uma entidade</h3>
-   <label for="usrEnt">Entidade</label><select id="usrEnt"><option>CORMPC</option><option>SMPC</option><option>CCOM</option><option>CMPC</option><option>ULPC</option><option>EQUIPAS</option></select>
-   <label for="usrNova">Nova palavra-passe (mín. 10 caracteres)</label><input id="usrNova" type="password" autocomplete="new-password">
-   <button id="usrPw" type="button">Alterar palavra-passe</button></div>
+  <div id="usrProp"><hr><h3 style="font-size:13px">Alterar a minha palavra-passe</h3>
+   <label for="usrAtual">Palavra-passe atual</label><input id="usrAtual" type="password" autocomplete="current-password">
+   <label for="usrMinha">Nova palavra-passe (mín. 10 caracteres)</label><input id="usrMinha" type="password" autocomplete="new-password">
+   <label for="usrMinha2">Repita a nova palavra-passe</label><input id="usrMinha2" type="password" autocomplete="new-password">
+   <button id="usrPwP" type="button">Alterar a minha palavra-passe</button></div>
+  <div id="usrAdm" style="display:none"><hr><button id="usrContas" type="button">👥 Gerir contas</button>
+   <div id="usrArr" style="display:none;font-size:12px;color:#fbbf24;margin-top:8px">Está a usar a conta de arranque CORMPC. Crie a sua conta pessoal com "Administrador" assinalado: a partir daí a CORMPC deixa de entrar.</div></div>
   <div id="usrMsg" role="status"></div><button class="sec" id="usrFecha" type="button" style="margin-top:8px">Fechar</button></div></div>
 <div id="eqOv" role="dialog" aria-modal="true" aria-labelledby="eqTit"><div id="eqBox">
   <div class="rh"><h3 id="eqTit">Equipas SMPC no terreno</h3><span><button class="sec" id="eqSess" type="button">&#128100; <span id="eqSessNome"></span></button><button id="eqFecha" title="Fechar (Esc)" type="button">×</button></span></div>
@@ -492,12 +501,12 @@ body.terreno #eqOv{background:#0f172a}body.terreno #eqBox{width:100vw;height:100
     <div class="hbtns">
     <button class="btnRel" id="btnAn" data-mod="briefing" title="Anexar o briefing do CCOSR/ANEPC (PDF ou texto) e mostrar o estado de prontidão determinado" style="background:#b45309;">Briefing ANEPC</button>
     <button class="btnRel" id="btnCt" data-mod="contratada" title="Anexar previsão meteorológica dedicada contratada pelo Município (texto/PDF) e incluí-la nos cálculos" style="background:#7c3aed">Previsão contratada</button>
-    <button class="btnRel" id="btnRel" data-mod="relatorio" title="Gerar relatório de apoio à decisão (PDF e email)">Relatório</button>
-    <button class="btnRel semAcesso" id="btnPer" data-mod="relatorio" title="Relatório de período (6, 12 ou 24 h), uma página: previsão, ocorrências significativas, por freguesia e por tipologia (só CorMPC e SMPC)" style="background:#1e40af">Período</button>
-    <button class="btnRel semAcesso" id="btnVp" data-mod="relatorio" title="Relatório semanal de atividade do SMPC para o executivo municipal, com fotos (só CorMPC e SMPC)" style="background:#7c2d12">Relatório executivo</button>
+    <button class="btnRel semAcesso" id="btnRel" title="Gerar relatório de apoio à decisão (PDF e email)">Relatório</button>
+    <button class="btnRel semAcesso" id="btnPer" title="Relatório de período (6, 12 ou 24 h), uma página: previsão, ocorrências significativas, por freguesia e por tipologia" style="background:#1e40af">Período</button>
+    <button class="btnRel semAcesso" id="btnVp" title="Relatório semanal de atividade do SMPC para o executivo municipal, com fotos" style="background:#7c2d12">Relatório executivo</button>
     <button class="btnRel semAcesso" id="btnProg" title="Planeamento das atividades do SMPC (CorMPC, SMPC e dirigentes)" style="background:#065f46">Planeamento</button>
     <button class="btnRel semAcesso" id="btnSi" title="Situações em acompanhamento pelo SMPC (movimentos de massa, estruturas em risco…): ficha, mapa, ações, diário e anexos" style="background:#9a3412">Situações</button>
-    <button class="btnRel semAcesso" id="btnBf" title="Briefing semanal SMPC: reunião de segunda-feira com os dirigentes (CorMPC e dirigentes)" style="background:#4c1d95">Briefing semanal</button>
+    <button class="btnRel semAcesso" id="btnBf" title="Briefing semanal SMPC: reunião de segunda-feira com os dirigentes" style="background:#4c1d95">Briefing semanal</button>
     <button class="btnRel" id="btnMsg" data-mod="mensagens" title="Criar mensagens para a população (SMS/WhatsApp) e para as entidades (WhatsApp)" style="background:#15803d">Mensagens</button>
     <button class="btnRel semAcesso" id="btnCon" type="button" title="Contactos por grupo: Comissão Municipal, CCOM, ULPC, SMPC, ANEPC, entidades e outros. No telemóvel, toque no número para ligar" style="background:#0f766e">Contactos</button>
     <button class="btnRel" id="btnPos" data-mod="ifprotec" title="Ponto de situação: ocorrências por tipologia e freguesia num período à escolha, e previsão das próximas 12 h" style="background:#0f766e">POSIT</button>
@@ -890,6 +899,24 @@ body.terreno #eqOv{background:#0f172a}body.terreno #eqBox{width:100vw;height:100
       <div class="rb"><button id="gjEnvia">Enviar</button> <span class="mono" id="gjMsg"></span></div>
     </div>
   </div></div></div>
+<div id="accOv" role="dialog" aria-modal="true" aria-labelledby="accTit"><div id="accBox">
+  <div class="rh"><h3 id="accTit">Contas de acesso ao painel</h3><button id="accFecha" title="Fechar (Esc)">×</button></div>
+  <div class="accG">
+    <div class="accL"><div class="rb"><button id="accNovo" type="button">+ Nova conta</button> <input id="accFiltro" placeholder="Procurar nome ou perfil" style="max-width:220px"></div>
+      <table id="accTab"><thead><tr><th>Nome</th><th>Utilizador</th><th>Perfil</th><th>Último acesso</th></tr></thead><tbody></tbody></table>
+      <p class="rn" id="accResumo"></p></div>
+    <div class="accF"><fieldset><legend id="accLeg">Nova conta</legend>
+      <label>Nome (como aparece nos registos)<input id="accNome" maxlength="80" placeholder="ex.: Joana Silva (ULPC)"></label>
+      <label>Utilizador (para entrar)<input id="accId" maxlength="40" placeholder="JOANA.SILVA" autocapitalize="characters" spellcheck="false"></label>
+      <label>Perfil de acesso<select id="accPerfil"></select></label>
+      <label class="ck"><input type="checkbox" id="accAdmin"> Administrador (gere contas e palavras-passe)</label>
+      <label class="ck"><input type="checkbox" id="accRel"> Acesso aos relatórios (Relatório, Período, Relatório ao executivo, Briefing semanal)</label>
+      <label class="ck"><input type="checkbox" id="accAtivo" checked> Conta ativa</label>
+      <div class="rb"><button id="accGrava" type="button">Gravar</button> <button class="sec" id="accRepor" type="button">Gerar nova palavra-passe</button> <button class="sec" id="accApaga" type="button">Apagar</button></div>
+      <div id="accPw"></div>
+      <div id="accMsg" role="status"></div></fieldset>
+      <p class="rn">A palavra-passe gerada aparece só uma vez. Entregue-a pessoalmente; o titular muda-a depois em "Alterar a minha palavra-passe". Desativar uma conta termina de imediato as sessões dela.</p></div>
+  </div></div></div>
 <div id="geOv" role="dialog" aria-modal="true" aria-labelledby="geTit"><div id="geBox">
   <div class="rh"><h3 id="geTit">Pontos críticos de gelo</h3><button id="geFecha" title="Fechar (Esc)">×</button></div>
   <div class="geG">
@@ -993,7 +1020,9 @@ body.terreno #eqOv{background:#0f172a}body.terreno #eqBox{width:100vw;height:100
       <div id="vpEstado" class="rn" role="status"></div>
       <label>Síntese (editável)<textarea id="vpSintese" rows="4"></textarea></label>
       <label>Trabalhos internos e outra atividade (uma linha por trabalho)<textarea id="vpInternos" rows="4" placeholder="Ex.: Pintura da sala de formação do Centro Municipal de Proteção Civil"></textarea></label>
-      <label><span id="vpProgTit">Serviços programados para a semana seguinte</span> (uma linha por serviço; comece por "Seg:", "Ter 09/12:"… para sair em quadro por dia)<textarea id="vpProg" rows="5" placeholder="Seg: Biotrituração de sobrantes em Palmeira&#10;Qua: Ação de sensibilização na EB de Gualtar&#10;Toda a semana: Manutenção das faixas de gestão de combustível"></textarea></label>
+      <label><span id="vpProgTit">Planeamento da semana seguinte</span> (uma linha por serviço; comece por "Seg:", "Ter 09/12:"… para sair em quadro por dia)<textarea id="vpProg" rows="5" placeholder="Seg: Biotrituração de sobrantes em Palmeira&#10;Qua: Ação de sensibilização na EB de Gualtar&#10;Toda a semana: Manutenção das faixas de gestão de combustível"></textarea></label>
+      <label>Pessoal (uma linha por assunto; vem do briefing semanal, editável)<textarea id="vpPes" rows="3" placeholder="Ex.: Férias de 2 elementos da Equipa Florestal de 21/12 a 02/01"></textarea></label>
+      <label>Meios e equipamentos (uma linha por assunto; vem do briefing semanal, editável)<textarea id="vpMeios" rows="3" placeholder="Ex.: Trator 2 em manutenção até 18/12"></textarea></label>
       <fieldset><legend>Ocorrências e fotos (verde = entra no relatório; arraste a foto para outra ocorrência ou use a lista por baixo dela)</legend><div id="vpLista" style="display:grid;gap:8px"><p class="rn">Escolha a semana e carregue.</p></div></fieldset>
       <label>Fotos pré-selecionadas por ocorrência (pode marcar ou desmarcar cada foto)<select id="vpMax"><option>3</option><option selected>6</option><option>9</option></select></label>
       <label>Assunto do email<input id="vpAssunto"></label>
@@ -1098,7 +1127,7 @@ const AUTH={s:null};
 try{AUTH.s=JSON.parse(localStorage.getItem('smpc_sessao')||'null');if(AUTH.s&&!(AUTH.s.exp>Date.now()))AUTH.s=null}catch(e){AUTH.s=null}
 function temAcesso(m){if((m==='ifprotec'&&MUN.modulos.ocorrencias===false)||(m==='equipas'&&MUN.modulos.equipas===false))return false;const s=AUTH.s;return !!(s&&((s.ver||[]).includes(m)||(s.editar||[]).includes(m)))}
 function podeEditar(m){const s=AUTH.s;return !!(s&&(s.editar||[]).includes(m))}
-function sessaoGuarda(r){AUTH.s={t:r.t,exp:r.exp,id:r.id,nome:r.nome,ver:r.ver||[],editar:r.editar||[],admin:!!r.admin};try{localStorage.setItem('smpc_sessao',JSON.stringify(AUTH.s))}catch(e){}}
+function sessaoGuarda(r){AUTH.s={t:r.t,exp:r.exp,id:r.id,utilizador:r.utilizador||r.id,nome:r.nome,ver:r.ver||[],editar:r.editar||[],admin:!!r.admin,rel:!!r.rel,arranque:!!r.arranque};try{localStorage.setItem('smpc_sessao',JSON.stringify(AUTH.s))}catch(e){}}
 function aplicarPerfil(){
   document.querySelectorAll('[data-mod]').forEach(el=>el.classList.toggle('semAcesso',!temAcesso(el.dataset.mod)));
   try{$('btnBR').classList.toggle('semAcesso',!(AUTH.s&&AUTH.s.admin))}catch(e){}
@@ -1131,19 +1160,85 @@ function usrAbre(){
   if(!AUTH.s)return;const d=new Date(AUTH.s.exp),f=n=>String(n).padStart(2,'0');
   $('usrTit').textContent='Sessão: '+AUTH.s.nome;
   $('usrInfo').textContent='Válida até '+f(d.getDate())+'/'+f(d.getMonth()+1)+' '+f(d.getHours())+':'+f(d.getMinutes())+'.';
-  $('usrAdm').style.display=AUTH.s.admin?'block':'none';$('usrMsg').textContent='';$('usrMsg').className='';$('usrNova').value='';$('usrOv').classList.add('on');
+  $('usrAdm').style.display=AUTH.s.admin?'block':'none';$('usrArr').style.display=AUTH.s.arranque?'block':'none';$('usrMsg').textContent='';$('usrMsg').className='';['usrAtual','usrMinha','usrMinha2'].forEach(k=>$(k).value='');
+  $('usrOv').classList.add('on');
 }
 $('pilUser').onclick=usrAbre;$('pilUser').onkeydown=e=>{if(e.key==='Enter'||e.key===' ')usrAbre()};
 $('usrFecha').onclick=()=>$('usrOv').classList.remove('on');
 $('usrSai').onclick=()=>{AUTH.s=null;try{localStorage.removeItem('smpc_sessao');localStorage.removeItem('smpc_contactos')}catch(e){}location.reload()};
-$('usrPw').onclick=async()=>{
-  const m=$('usrMsg');m.className='';const n=$('usrNova').value;
-  if(n.length<10){m.textContent='A palavra-passe deve ter pelo menos 10 caracteres.';return}
-  try{const r=await authPost({acao:'pw',t:AUTH.s.t,entidade:$('usrEnt').value,nova:n});
+
+/* ---------- Gestão de contas (administradores) ---------- */
+const CTA={contas:[],perfis:[],sel:null,eu:''};
+function accData(x){if(!x)return '–';const d=new Date(x),f=n=>String(n).padStart(2,'0');return f(d.getDate())+'/'+f(d.getMonth()+1)+'/'+String(d.getFullYear()).slice(2)+' '+f(d.getHours())+':'+f(d.getMinutes())}
+function accIdDe(n){return String(n||'').replace(/\(.*?\)/g,' ').normalize('NFD').replace(/[̀-ͯ]/g,'').toUpperCase().replace(/[^A-Z0-9 ]/g,' ').trim().split(/\s+/).filter(Boolean).filter((w,i,a)=>i===0||i===a.length-1).join('.')}
+async function accPede(o){const r=await authPost(Object.assign({t:AUTH.s.t},o));if(r.erro==='sessao'){$('accOv').classList.remove('on');sessaoExpirada();throw new Error('sessao')}return r}
+async function accCarrega(){
+  $('accMsg').textContent='A carregar…';$('accMsg').className='';
+  try{const r=await accPede({acao:'contas_lista'});
+    if(!r.ok){$('accMsg').textContent=r.erro==='Ação desconhecida.'?'O servidor ainda não tem a gestão de contas (Auth.gs por atualizar).':(r.erro||'Não foi possível ler as contas.');return}
+    CTA.contas=r.contas||[];CTA.perfis=r.perfis||[];CTA.eu=r.eu||'';
+    $('accPerfil').innerHTML=CTA.perfis.map(p=>`<option value="${esc(p.id)}">${esc(p.nome)} (${esc(p.id)})</option>`).join('');
+    $('accMsg').textContent='';accLista();
+    if(CTA.sel&&CTA.contas.some(c=>c.id===CTA.sel))accFicha(CTA.sel);else accFicha(null);
+  }catch(e){if(e.message!=='sessao')$('accMsg').textContent='Sem ligação ao servidor.'}
+}
+function accLista(){
+  const f=$('accFiltro').value.trim().toLowerCase();
+  const L=CTA.contas.filter(c=>!f||(c.nome+' '+c.id+' '+c.perfil).toLowerCase().includes(f));
+  document.querySelector('#accTab tbody').innerHTML=L.map(c=>`<tr data-id="${esc(c.id)}" class="${c.id===CTA.sel?'sel':''}${c.ativo?'':' off'}"><td>${esc(c.nome)}${c.admin?' <small>· admin</small>':''}${c.relatorios?' <small>· relatórios</small>':''}${c.ativo?'':' <small>· desativada</small>'}${c.tem_pw?'':' <small>· sem palavra-passe</small>'}</td><td>${esc(c.id)}</td><td>${esc(c.perfil)}</td><td><small>${accData(c.ultimo)}</small></td></tr>`).join('')||'<tr><td colspan="4" class="rn">Sem contas.</td></tr>';
+  document.querySelectorAll('#accTab tbody tr[data-id]').forEach(tr=>tr.onclick=()=>{$('accPw').style.display='none';accFicha(tr.dataset.id)});
+  const at=CTA.contas.filter(c=>c.ativo).length;$('accResumo').textContent=`${CTA.contas.length} conta(s), ${at} ativa(s).`;
+}
+function accFicha(id){
+  CTA.sel=id;const c=CTA.contas.find(x=>x.id===id);
+  $('accLeg').textContent=c?'Conta '+c.id:'Nova conta';
+  $('accNome').value=c?c.nome:'';$('accId').value=c?c.id:'';$('accId').disabled=!!c;
+  $('accPerfil').value=c?c.perfil:'SMPC';$('accAdmin').checked=c?c.admin:false;$('accRel').checked=c?!!c.relatorios:false;$('accAtivo').checked=c?c.ativo:true;
+  const eu=!!c&&c.id===CTA.eu;$('accAdmin').disabled=eu;$('accAtivo').disabled=eu;$('accApaga').disabled=eu||!c;$('accRepor').disabled=!c;
+  $('accApaga').style.display=c?'':'none';$('accRepor').style.display=c?'':'none';
+  document.querySelectorAll('#accTab tbody tr').forEach(tr=>tr.classList.toggle('sel',tr.dataset.id===id));
+}
+function accMostraPw(id,pw){$('accPw').innerHTML=`Palavra-passe de <b>${esc(id)}</b>: <code>${esc(pw)}</code> <button class="sec" type="button" id="accCopia">Copiar</button><br><small>Só aparece agora. Entregue-a ao titular e peça-lhe que a mude depois de entrar.</small>`;$('accPw').style.display='block';
+  $('accCopia').onclick=()=>{try{navigator.clipboard.writeText(pw);$('accCopia').textContent='Copiada'}catch(e){}}}
+$('accNome').oninput=()=>{if(!CTA.sel&&!$('accId').dataset.manual)$('accId').value=accIdDe($('accNome').value)};
+$('accId').oninput=()=>{$('accId').dataset.manual='1';$('accId').value=$('accId').value.toUpperCase()};
+$('accFiltro').oninput=accLista;
+$('accAdmin').onchange=()=>{if(!CTA.sel&&$('accAdmin').checked)$('accRel').checked=true};
+$('accNovo').onclick=()=>{$('accPw').style.display='none';$('accMsg').textContent='';delete $('accId').dataset.manual;accFicha(null);$('accNome').focus()};
+$('accGrava').onclick=async()=>{
+  const m=$('accMsg');m.className='';const novo=!CTA.sel;
+  const o={acao:'contas_gravar',novo,id:$('accId').value.trim().toUpperCase(),nome:$('accNome').value.trim(),perfil:$('accPerfil').value,admin:$('accAdmin').checked,relatorios:$('accRel').checked,ativo:$('accAtivo').checked};
+  if(!o.nome||!o.id){m.textContent='Preencha o nome e o utilizador.';return}
+  const b=$('accGrava');b.disabled=true;
+  try{const r=await accPede(o);if(!r.ok){m.textContent=r.erro||'Não foi possível gravar.';return}
+    CTA.sel=r.id;m.className='ok';m.textContent=novo?'Conta criada.':'Alterações gravadas.';
+    if(r.pw)accMostraPw(r.id,r.pw);else $('accPw').style.display='none';
+    const arr=AUTH.s.arranque&&o.admin&&o.ativo;await accCarrega();
+    if(arr){m.textContent='Conta de administrador criada. Copie a palavra-passe: a conta de arranque CORMPC fica fechada e, ao fechar esta janela, terá de entrar com a sua conta pessoal.';$('accFecha').onclick=()=>{$('accOv').classList.remove('on');sessaoExpirada()}}
+  }catch(e){if(e.message!=='sessao')m.textContent='Sem ligação ao servidor.'}finally{b.disabled=false}
+};
+$('accRepor').onclick=async()=>{
+  if(!CTA.sel||!confirm('Gerar uma palavra-passe nova para '+CTA.sel+'? A atual deixa de funcionar.'))return;
+  try{const r=await accPede({acao:'contas_repor',id:CTA.sel});if(!r.ok){$('accMsg').textContent=r.erro||'Não foi possível.';return}accMostraPw(r.id,r.pw);$('accMsg').textContent=''}catch(e){if(e.message!=='sessao')$('accMsg').textContent='Sem ligação ao servidor.'}
+};
+$('accApaga').onclick=async()=>{
+  if(!CTA.sel||!confirm('Apagar a conta '+CTA.sel+'? A pessoa deixa de poder entrar. Os registos que fez mantêm o nome.'))return;
+  try{const r=await accPede({acao:'contas_apagar',id:CTA.sel});if(!r.ok){$('accMsg').textContent=r.erro||'Não foi possível apagar.';return}CTA.sel=null;$('accPw').style.display='none';await accCarrega();$('accMsg').className='ok';$('accMsg').textContent='Conta apagada.'}catch(e){if(e.message!=='sessao')$('accMsg').textContent='Sem ligação ao servidor.'}
+};
+$('usrContas').onclick=()=>{$('usrOv').classList.remove('on');$('accPw').style.display='none';$('accFecha').onclick=()=>$('accOv').classList.remove('on');$('accOv').classList.add('on');accCarrega()};
+$('accFecha').onclick=()=>$('accOv').classList.remove('on');
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('accOv').classList.contains('on'))$('accFecha').click()});
+$('usrPwP').onclick=async()=>{
+  const m=$('usrMsg');m.className='';const a=$('usrAtual').value,n=$('usrMinha').value;
+  if(!a){m.textContent='Escreva a palavra-passe atual.';return}
+  if(n.length<10){m.textContent='A nova palavra-passe deve ter pelo menos 10 caracteres.';return}
+  if(n!==$('usrMinha2').value){m.textContent='As duas palavras-passe novas não coincidem.';return}
+  const b=$('usrPwP');b.disabled=true;
+  try{const r=await authPost({acao:'pwpropria',t:AUTH.s.t,atual:a,nova:n});
     if(r.erro==='sessao'){$('usrOv').classList.remove('on');sessaoExpirada();return}
-    if(!r.ok){m.textContent=r.erro||'Não foi possível alterar.';return}
-    $('usrNova').value='';m.className='ok';m.textContent='Palavra-passe de '+$('usrEnt').value+' alterada. Entregue-a só a essa entidade.'
-  }catch(e){m.textContent='Sem ligação ao servidor.'}
+    if(!r.ok){m.textContent=r.erro==='Ação desconhecida.'?'O servidor ainda não tem esta função (Auth.gs por atualizar).':(r.erro||'Não foi possível alterar.');return}
+    ['usrAtual','usrMinha','usrMinha2'].forEach(k=>$(k).value='');m.className='ok';m.textContent='Palavra-passe alterada. Use a nova na próxima entrada.'
+  }catch(e){m.textContent='Sem ligação ao servidor.'}finally{b.disabled=false}
 };
 document.addEventListener('keydown',e=>{if(e.key==='Escape')$('usrOv').classList.remove('on')});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('bfApr').classList.contains('on')){if($('pgOv').classList.contains('on')){pgFechar();return}$('vpOv').classList.remove('on');$('bfOv').classList.remove('on')}});
@@ -2533,7 +2628,7 @@ function verificarProntidao(){
   let reg={};try{reg=JSON.parse(localStorage.getItem('smpc_alerta_pront')||'{}')}catch(e){}
   const agora=Date.now();if(reg[chave]&&agora-reg[chave]<12*3600e3)return;
   reg[chave]=agora;for(const q in reg)if(agora-reg[q]>48*3600e3)delete reg[q];try{localStorage.setItem('smpc_alerta_pront',JSON.stringify(reg))}catch(e){}
-  mostrarAlerta(NOMEN[nv]+' previsto',`<b>Precipitação prevista no nível de ${NOMEN[nv]}</b> <button type="button" onclick="abrirRelatorio()">Preparar relatório</button><br>${dow(b.ini)} ${b.ini.slice(8,10)}/${b.ini.slice(5,7)}, ${b.ini.slice(11,13)}–${b.fim.slice(11,13)} h: ${valChuva(X[k]).toFixed(0)} mm no bloco, ${acc24(X,k).toFixed(0)} mm em 24 h (${S.cen==='p90'?'cenário elevado P90':'consenso dos modelos'}).`)}
+  mostrarAlerta(NOMEN[nv]+' previsto',`<b>Precipitação prevista no nível de ${NOMEN[nv]}</b> ${relPode()?'<button type="button" onclick="abrirRelatorio()">Preparar relatório</button>':''}<br>${dow(b.ini)} ${b.ini.slice(8,10)}/${b.ini.slice(5,7)}, ${b.ini.slice(11,13)}–${b.fim.slice(11,13)} h: ${valChuva(X[k]).toFixed(0)} mm no bloco, ${acc24(X,k).toFixed(0)} mm em 24 h (${S.cen==='p90'?'cenário elevado P90':'consenso dos modelos'}).`)}
 /* ===== Prevenção de inundações (uso interno) =====
    Os locais NÃO estão neste ficheiro (o site é público): carregam-se de um ficheiro JSON guardado só neste navegador (localStorage).
    Níveis: chuva prevista em 24 h (consenso ou P90, conforme o cenário) vs. chuva diária observada nos dias com inundação (registos de ocorrências x estação meteorológica, quando calibrado). */
@@ -3146,6 +3241,7 @@ function relRefrescar0(manterTexto){{
     catch(e){REL.pdf=null;av.textContent='Não foi possível gerar o PDF: '+e.message}
   }}
 function abrirRelatorio(){
+  if(!relPode()){alert('O relatório só está disponível para as contas com acesso aos relatórios.');return}
   try{$('relAssin').value=localStorage.getItem('smpc_assin')||'Com os melhores cumprimentos,\n\n'+MUN.assinatura}catch(e){}
   $('relMsg').textContent='';REL.editado=false;$('relPerL').style.display=$('relCcom').value==='ativo'?'grid':'none';
   relSecsInit();$('relOv').classList.add('on');relRefrescar(false);
@@ -3761,9 +3857,11 @@ function bfTSit(){const L=siAtivas();if(!L.length)return null;const h=siHoje();
     return[s.titulo+(s.freguesia?' ('+s.freguesia+')':''),bfCel(s.risco||'-',c,s.risco==='Muito elevado'||s.risco==='Elevado'?'#fff':'#0f172a'),s.estado||'-',
       s.proxima_revisao?(a.rev?bfCel(rpDM(s.proxima_revisao),'#fecaca'):rpDM(s.proxima_revisao)):'-',a.atras?bfCel(`${a.pend} (${a.atras} fora de prazo)`,'#fecaca'):String(a.pend)]}),
     nota:'Ficha completa, ações e anexos no botão "Situações".'}}
-function rpPode(){const s=AUTH.s;return !!(s&&(s.admin||CFG.RP_PERFIS.includes(String(s.id||'').toUpperCase())))}
-function rpMarcaBotoes(){['btnPer','btnVp'].forEach(i=>{const b=$(i);if(b)b.classList.toggle('semAcesso',!(rpPode()&&temAcesso('relatorio')))});
-  const p=$('btnProg');if(p)p.classList.toggle('semAcesso',!pgPode());const f=$('btnBf');if(f)f.classList.toggle('semAcesso',!bfPode());try{siMarca()}catch(e){}try{geloMarca()}catch(e){}}
+// Relatório, Período, Relatório ao executivo e Briefing semanal: só contas com "Acesso aos relatórios" (Gerir contas), independentemente do perfil
+function relPode(){return !!(AUTH.s&&AUTH.s.rel)}
+function rpPode(){return relPode()}
+function rpMarcaBotoes(){['btnRel','btnPer','btnVp','btnBf'].forEach(i=>{const b=$(i);if(b)b.classList.toggle('semAcesso',!relPode())});
+  const p=$('btnProg');if(p)p.classList.toggle('semAcesso',!pgPode());try{siMarca()}catch(e){}try{geloMarca()}catch(e){}}
 function rpPadrao(){ // semana anterior (segunda 00h a segunda 00h) e previsão até à segunda-feira seguinte
   const hoje=localNaive(new Date()).slice(0,10),w=rpDow(hoje),seg=rpAddD(hoje,-((w+6)%7));
   $('rpAte').value=seg+'T00:00';$('rpDe').value=rpAddD(seg,-7)+'T00:00';$('rpPrevAte').value=rpAddD(hoje,(8-w)%7||7)}
@@ -4027,13 +4125,13 @@ const pgLinhaVp=x=>`${rpDiaNome({dia:x.data},1)}${x.hora_ini?' '+x.hora_ini:''}:
 const BFP={seg:'',b:null,M:[],N:[],L:null,ant:null,sem:null,planAnt:[],plan:[],pdf:null,url:null,ed:false,t:0};
 const BF_NOTAS=['sem','met','pront','plan','pes','meios','sit','out'],BF_PART=MUN.unidades||['CorMPC','SMPC'];
 function bfId(){return String((AUTH.s&&AUTH.s.id)||'').toUpperCase()}
-function bfPode(){return !!AUTH.s&&(!!AUTH.s.admin||bfId()==='DIRIGENTES'||podeEditar('reuniao'))}
-function pgPode(){return !!AUTH.s&&(rpPode()||bfId()==='DIRIGENTES'||podeEditar('reuniao'))}
+function bfPode(){return relPode()}
+function pgPode(){const s=AUTH.s;return !!s&&(!!s.admin||relPode()||CFG.RP_PERFIS.includes(bfId())||bfId()==='DIRIGENTES'||podeEditar('reuniao'))}
 function bfSegAtual(){const d=new Date(localNaive(new Date()).slice(0,10)+'T12:00:00');d.setDate(d.getDate()-(d.getDay()+6)%7);return d.toISOString().slice(0,10)}
 // fechar o Planeamento: se o briefing estiver aberto por baixo, atualiza os quadros do planeamento
 function pgFechar(){$('pgOv').classList.remove('on');bfPlanRefresca()}
 async function bfPlanRefresca(){if(!$('bfOv').classList.contains('on')||!BFP.seg)return;try{const P=await pgLista(rpAddD(BFP.seg,-7),rpAddD(BFP.seg,6));if(!P)return;BFP.planAnt=P.filter(x=>x.data<BFP.seg);BFP.plan=P.filter(x=>x.data>=BFP.seg);bfAuto();bfGerar()}catch(e){}}
-function bfAbrir(){if(!bfPode()){alert('Só o CorMPC e os dirigentes acedem ao briefing semanal.');return}if(!$('bfSeg').value)$('bfSeg').value=bfSegAtual();$('bfOv').classList.add('on');bfCarregar()}
+function bfAbrir(){if(!bfPode()){alert('O briefing semanal só está disponível para as contas com acesso aos relatórios.');return}if(!$('bfSeg').value)$('bfSeg').value=bfSegAtual();$('bfOv').classList.add('on');bfCarregar()}
 async function bfCarregar(){
   BFP.seg=$('bfSeg').value;if(!BFP.seg)return;const seg=BFP.seg,segA=rpAddD(seg,-7);
   $('bfEstado').textContent='A carregar o briefing, a semana anterior e o planeamento…';
@@ -4057,8 +4155,10 @@ async function bfFotosCarregar(){const seg=BFP.seg,segA=rpAddD(seg,-7);Object.as
   let F;try{F=await getJSON(`${CFG.IFPROTEC}?t=${encodeURIComponent(AUTH.s.t)}&acao=fotosvp&de=${encodeURIComponent(segA+'T00:00')}&ate=${encodeURIComponent(rpAddD(seg,-1)+'T23:59')}&_=${Date.now()}`,60000)}catch(e){F={erro:'rede'}}
   if(seg!==BFP.seg)return;
   if(!F||!F.ok){BFF.erro=(F&&F.erro)==='sem_acesso'?'Esta conta não tem acesso às fotos (falta atualizar o FotosVP.gs).':(F&&F.erro)==='sem_pasta'?'Falta instalar a pasta das fotos.':/acao|desconhecid/i.test((F&&F.erro)||'')?'O FotosVP.gs não está instalado.':'Fotos indisponíveis.';bfFotosMostra();return}
-  BFF.fotos=F.fotos||[];const O=BFP.sem||[],ids=new Set(O.map(o=>String(o.id)));let g={};try{g=JSON.parse(localStorage.getItem('smpc_vp_'+segA)||'{}')}catch(e){}
-  BFF.fotos.forEach(f=>{const a=g.atrId&&g.atrId[f.id];if(a!==undefined){BFF.atr[f.id]=a!=null&&ids.has(String(a))?String(a):null;BFF.inc[f.id]=!(g.inc&&g.inc[f.id]===false)&&BFF.atr[f.id]!=null;return}
+  const O=BFP.sem||[],ids=new Set(O.map(o=>String(o.id)));BFF.fotos=(F.fotos||[]).filter(f=>!f.fora||fvpOc(f,O)>=0);let g={};try{g=JSON.parse(localStorage.getItem('smpc_vp_'+segA)||'{}')}catch(e){}
+  BFF.fotos.forEach(f=>{const a=g.atrId&&g.atrId[f.id],k=fvpOc(f,O);
+    if(k>=0&&!(g.man&&g.man[f.id])){BFF.atr[f.id]=String(O[k].id);BFF.inc[f.id]=!(g.inc&&g.inc[f.id]===false);return}
+    if(a!==undefined){BFF.atr[f.id]=a!=null&&ids.has(String(a))?String(a):null;BFF.inc[f.id]=!(g.inc&&g.inc[f.id]===false)&&BFF.atr[f.id]!=null;return}
     if(f.semData){BFF.atr[f.id]=null;return}const cand=O.filter(o=>String(o.data).slice(0,10)===f.dia);let esc=null;
     if(cand.length===1&&!f.hora)esc=cand[0];else if(f.hora&&cand.length){const t=vpMin('0000-00-00T'+f.hora);let best=1e9;cand.forEach(o=>{const d=Math.abs(vpMin(o.data)-t);if(d<best){best=d;esc=o}});if(best>360)esc=null}
     BFF.atr[f.id]=esc?String(esc.id):null;BFF.inc[f.id]=!!esc});
@@ -4262,10 +4362,13 @@ function bfAprSai(){$('bfApr').classList.remove('on');try{document.fullscreenEle
    Ocorrências do SMPC no histórico do Ifprotec (todas=1) + fotos da pasta do Drive (FotosVP.gs).
    Cada foto é proposta para a ocorrência do SMPC desse dia mais próxima no tempo (conjuntos de fotos
    enviados seguidos contam juntos); o CorMPC confirma ou muda antes de gerar o PDF. */
-const VP={oc:[],fotos:[],atr:{},inc:{},img:{},dim:{},pdf:null,url:null,de:'',ate:''};
+const VP={oc:[],fotos:[],atr:{},inc:{},man:{},img:{},dim:{},pdf:null,url:null,de:'',ate:''};
 const hNum=x=>x.horas==null||x.horas===''?null:+x.horas,hTxt=v=>v==null?'-':(Math.round(v*10)/10).toLocaleString('pt-PT')+' h';
 const vpKey=()=>'smpc_vp_'+VP.de.slice(0,10);
-function vpGuarda(){try{const atrId={};Object.entries(VP.atr).forEach(([k,i])=>{atrId[k]=i>=0&&VP.oc[i]?String(VP.oc[i].id):null});localStorage.setItem(vpKey(),JSON.stringify({atrId,atr:VP.atr,inc:VP.inc,int:$('vpInternos').value,prog:$('vpProg').value,intEd:VP.intEd,progEd:VP.progEd,sin:$('vpSintese').value,sinEd:VP.sinEd}))}catch(e){}}
+// n.º da ocorrência no nome da subpasta do Drive (ex.: "20014321 Gualtar"); fvpOc devolve a ocorrência da lista com esse número
+function fvpNums(f){return f.oc&&f.oc.length?f.oc.map(String):(String(f.pasta||'').match(/\d{5,}/g)||[])}
+function fvpOc(f,L){const n=fvpNums(f);if(!n.length)return -1;return L.findIndex(o=>{const k=String(o.numero||'').replace(/\D/g,'');return k&&n.includes(k)})}
+function vpGuarda(){try{const atrId={};Object.entries(VP.atr).forEach(([k,i])=>{atrId[k]=i>=0&&VP.oc[i]?String(VP.oc[i].id):null});localStorage.setItem(vpKey(),JSON.stringify({atrId,atr:VP.atr,inc:VP.inc,man:VP.man,int:$('vpInternos').value,prog:$('vpProg').value,pes:$('vpPes').value,meios:$('vpMeios').value,pesEd:VP.pesEd,meiosEd:VP.meiosEd,intEd:VP.intEd,progEd:VP.progEd,sin:$('vpSintese').value,sinEd:VP.sinEd}))}catch(e){}}
 // a data escolhida é a do envio (normalmente hoje, segunda-feira); o relatório cobre a última semana completa, de segunda a domingo, antes dessa data
 function vpSegDe(data){ // segunda-feira da semana do relatório: a semana completa mais recente até à data escolhida (ao domingo, a própria semana)
   const d=new Date(data+'T12:00:00');const w=(d.getDay()+6)%7;d.setDate(d.getDate()-(w===6?6:w+7));return d.toISOString().slice(0,10)}
@@ -4277,7 +4380,7 @@ function vpPerAplica(){ // preenche De/Até a partir do período escolhido
 const vpSemanaInteira=()=>{const d=new Date(VP.de.slice(0,10)+'T12:00:00');return d.getDay()===1&&rpAddD(VP.de.slice(0,10),6)===VP.ate.slice(0,10)};
 const vpPerTxt=()=>`${vpSemanaInteira()?'semana':'período'} de ${rpDM(VP.de)} a ${rpDM(VP.ate)}`;
 function vpProxSeg(){const a=VP.ate.slice(0,10),w=(new Date(a+'T12:00:00').getDay()+6)%7;return rpAddD(a,7-w)} // segunda-feira seguinte ao fim do período
-function vpAbrir(){if(!rpPode()){alert('Só os perfis CorMPC e SMPC geram este relatório.');return}
+function vpAbrir(){if(!rpPode()){alert('Este relatório só está disponível para as contas com acesso aos relatórios.');return}
   if(!$('vpDe').value)vpPerAplica();$('vpOv').classList.add('on');if(!VP.oc.length)vpCarregar()}
 const vpMin=t=>{const x=String(t);return(+x.slice(11,13))*60+(+x.slice(14,16))};
 async function vpCarregar(){
@@ -4290,10 +4393,10 @@ async function vpCarregar(){
   if(H.erro){$('vpEstado').textContent='Não foi possível ler o histórico: '+H.erro;return}
   const viva=new Map((S.ifp||[]).map(o=>[String(o.id),o]));
   VP.oc=rpJuntar(H,VP.de,VP.ate).L.map(o=>viva.has(String(o.id))?Object.assign({},viva.get(String(o.id)),Object.fromEntries(Object.entries(o).filter(([k,v])=>v!=null&&v!==''))):o).filter(x=>String(x.data)>=VP.de&&String(x.data)<=VP.ate).filter(x=>entChaveG(String(x.entidadeNome||''))==='SMPC').sort((a,b)=>String(a.data).localeCompare(String(b.data)));
-  VP.fotos=F.ok?F.fotos:[];VP.ferro=F.ok?'':F.erro==='sem_pasta'?'Falta instalar a pasta das fotos (instalarFotosVP no Apps Script).':/acao|desconhecid/i.test(F.erro||'')?'O FotosVP.gs ainda não está instalado no Apps Script.':'Fotos indisponíveis ('+(F.erro||'erro')+').';
+  VP.fotos=(F.ok?F.fotos:[]).filter(f=>!f.fora||fvpOc(f,VP.oc)>=0);VP.ferro=F.ok?'':F.erro==='sem_pasta'?'Falta instalar a pasta das fotos (instalarFotosVP no Apps Script).':/acao|desconhecid/i.test(F.erro||'')?'O FotosVP.gs ainda não está instalado no Apps Script.':'Fotos indisponíveis ('+(F.erro||'erro')+').';
   let g={};try{g=JSON.parse(localStorage.getItem(vpKey())||'{}')}catch(e){}
-  VP.atr=g.atr||{};VP.inc=g.inc||{};VP.sinEd=!!g.sinEd;VP.intEd=!!g.intEd;VP.progEd=!!g.progEd;$('vpInternos').value=g.int||'';$('vpProg').value=g.prog||'';
-  $('vpProgTit').textContent=`Serviços programados para a semana seguinte (${rpDM(vpProxSeg())} a ${rpDM(rpAddD(vpProxSeg(),6))})`;
+  VP.atr=g.atr||{};VP.inc=g.inc||{};VP.man=g.man||{};VP.sinEd=!!g.sinEd;VP.intEd=!!g.intEd;VP.progEd=!!g.progEd;VP.pesEd=!!g.pesEd;VP.meiosEd=!!g.meiosEd;$('vpInternos').value=g.int||'';$('vpProg').value=g.prog||'';$('vpPes').value=g.pes||'';$('vpMeios').value=g.meios||'';
+  $('vpProgTit').textContent=`Planeamento da semana seguinte (${rpDM(vpProxSeg())} a ${rpDM(rpAddD(vpProxSeg(),6))})`;
   vpPropor();vpGuarda();if(VP.sinEd&&g.sin)$('vpSintese').value=g.sin;else $('vpSintese').value=vpSinteseTxt();
   $('vpAssunto').value=`Relatório ${vpSemanaInteira()?'semanal ':''}de atividade do SMPC · ${vpPerTxt()}`;
   $('vpCorpo').value=`${MUN.executivo.tratamento},\n\nEnvio em anexo o relatório semanal de atividade do Serviço Municipal de Proteção Civil, relativo ${vpSemanaInteira()?'à':'ao'} ${vpPerTxt()}${VP.oc.length?`: ${VP.oc.length} ocorrências, com o respetivo registo fotográfico`:''}.\n\nCom os melhores cumprimentos,`;
@@ -4303,10 +4406,24 @@ async function vpCarregar(){
     const prox=P.filter(x=>x.data>=s0&&x.estado!=='Cancelada'),real=P.filter(x=>x.data<=VP.ate.slice(0,10)&&x.estado==='Realizada');
     if(!g.progEd&&prox.length)$('vpProg').value=prox.map(pgLinhaVp).join('\n');
     if(!g.intEd&&real.length)$('vpInternos').value=real.map(x=>`${rpDM(x.data)}: ${x.atividade}${x.local||x.freguesia?' · '+[x.local,x.freguesia].filter(Boolean).join(', '):''}${x.equipa?' · '+x.equipa:''}`).join('\n')}catch(e){}
+  // pessoal e meios: do briefing da semana seguinte (reunião de segunda-feira) ou, se ainda não tiver nada, do da semana do relatório
+  if(!g.pesEd||!g.meiosEd){try{const B=await vpBriefingPM();if(!g.pesEd)$('vpPes').value=B.pes;if(!g.meiosEd)$('vpMeios').value=B.meios}catch(e){}}
   vpDesenhar();await vpImagens();vpGerar()}
+// texto de "Pessoal" e "Meios e equipamentos" a partir das notas do briefing semanal e das necessidades em aberto
+async function vpBriefingPM(){
+  const tipoMeios=['Viaturas','Equipamentos','EPI','Instalações'],d0=VP.de.slice(0,10),segs=[vpProxSeg(),rpAddD(d0,-((new Date(d0+'T12:00:00').getDay()+6)%7))].filter((x,i,a)=>a.indexOf(x)===i);
+  for(const seg of segs){const j=await authPost({acao:'bf_get',t:AUTH.s.t,seg});if(!j||!j.ok)continue;
+    let n={};try{n=JSON.parse((j.briefing&&j.briefing.notas)||'{}')}catch(e){}
+    const nec=(j.necessidades||[]).filter(x=>x.estado!=='Resolvida'&&x.descricao),lin=x=>`${x.descricao} (necessidade ${String(x.prioridade||'').toLowerCase()||'—'}, ${String(x.estado||'identificada').toLowerCase()})`;
+    const pes=[...String(n.pes||'').split('\n'),...nec.filter(x=>x.tipo==='Pessoal').map(lin)].map(x=>x.trim()).filter(Boolean);
+    const meios=[...String(n.meios||'').split('\n'),...nec.filter(x=>tipoMeios.includes(x.tipo)).map(lin)].map(x=>x.trim()).filter(Boolean);
+    if(pes.length||meios.length||j.briefing)return {pes:pes.join('\n'),meios:meios.join('\n'),seg}}
+  return {pes:'',meios:''}}
 function vpPropor(){
-  // conjuntos: fotos do mesmo dia com menos de 10 min entre si
-  const F=VP.fotos.slice().sort((a,b)=>(a.dia+(a.hora||'')).localeCompare(b.dia+(b.hora||''))),C=[];
+  // 1.º fotos em subpasta com o n.º da ocorrência (prevalece sobre a atribuição automática; a escolha manual prevalece sobre tudo)
+  const porNum=new Set();VP.fotos.forEach(f=>{const i=fvpOc(f,VP.oc);if(i<0)return;porNum.add(f.id);if(VP.man[f.id])return;if(VP.atr[f.id]!==i){VP.atr[f.id]=i;delete VP.inc[f.id]}});
+  // 2.º restantes, em conjuntos: fotos do mesmo dia com menos de 10 min entre si
+  const F=VP.fotos.filter(f=>!porNum.has(f.id)).sort((a,b)=>(a.dia+(a.hora||'')).localeCompare(b.dia+(b.hora||''))),C=[];
   F.forEach(f=>{const u=C[C.length-1];if(u&&u.dia===f.dia&&f.hora&&u.hf&&vpMin('0000-00-00T'+f.hora)-vpMin('0000-00-00T'+u.hf)<=10){u.f.push(f);u.hf=f.hora}else C.push({dia:f.dia,hi:f.hora,hf:f.hora,f:[f]})});
   C.forEach(c=>{const cand=VP.oc.map((o,i)=>[o,i]).filter(([o])=>String(o.data).slice(0,10)===c.dia);let esc=-1;if(c.f.some(f=>f.semData)){c.f.forEach(f=>{if(!(f.id in VP.atr))VP.atr[f.id]=-1});return}
     if(cand.length===1&&!c.hi)esc=cand[0][1];
@@ -4319,7 +4436,7 @@ function vpSinteseTxt(){const D=VP.oc;if(!D.length)return'Sem ocorrências do SM
   const hh=D.map(hNum).filter(v=>v!=null),ht=hh.reduce((a,b)=>a+b,0);
   return `${vpSemanaInteira()?'Na':'No'} ${vpPerTxt()}, o SMPC registou ${D.length} ocorrência${D.length>1?'s':''} no Ifprotec, com ${tm} meio${tm===1?'':'s'}${op?` e ${op} operacionais`:''} empenhados${hh.length?`, num total de ${hTxt(ht)} de empenhamento${hh.length<D.length?` (em ${hh.length} das ${D.length} ocorrências com hora de encerramento)`:''}`:''}. As tipologias mais frequentes foram ${tp.slice(0,3).map(([t,n])=>`${t.toLowerCase()} (${n})`).join(', ')}; as freguesias com mais intervenções foram ${fr.slice(0,3).map(([f,n])=>`${f} (${n})`).join(', ')}.`}
 function vpDesenhar(){const l=$('vpLista'),ops=['<option value="-1">(não incluir)</option>'].concat(VP.oc.map((o,i)=>`<option value="${i}">${esc(rpDM(o.data)+' '+String(o.data).slice(11,16)+' · '+(o.natureza||''))}</option>`)).join('');
-  const ft=f=>`<div class="vpF${VP.inc[f.id]?' on':''}" data-id="${f.id}"><img alt="" src="${VP.img[f.id]||''}"><label><input type="checkbox" ${VP.inc[f.id]?'checked':''}> ${f.semData?'sem data':f.hora||'s/ hora'}</label><select>${ops}</select></div>`;
+  const ft=f=>`<div class="vpF${VP.inc[f.id]?' on':''}" data-id="${f.id}"><img alt="" src="${VP.img[f.id]||''}"><label><input type="checkbox" ${VP.inc[f.id]?'checked':''}> ${f.semData?'sem data':f.hora||'s/ hora'}${fvpOc(f,VP.oc)>=0?' <span title="Associada pelo n.º da subpasta: '+esc(f.pasta||'')+'">· 📁</span>':''}</label><select>${ops}</select></div>`;
   const blocos=VP.oc.map((o,i)=>{const F=VP.fotos.filter(f=>VP.atr[f.id]===i),m=ocMeios(o);
     return `<div class="vpOc" data-i="${i}"><h4>${esc(rpDiaNome({dia:String(o.data).slice(0,10)},1)+' '+String(o.data).slice(11,16)+' · '+(o.natureza||'Sem natureza'))}</h4><div class="es">${o.numero?'N.º '+esc(o.numero)+' · ':''}${esc(o.local?o.local+', '+rpFreg(o):rpFreg(o))}${m!=null?' · '+m+' meio'+(m===1?'':'s'):''}${o.operacionais?' · '+o.operacionais+' operac.':''}${hNum(o)!=null?' · '+hTxt(hNum(o)):''}${o.estado?' · '+esc(o.estado):''} · <b class="vpN"></b></div><div class="vpFs">${F.length?F.map(ft).join(''):'<span class="es">Sem fotos.</span>'}</div></div>`});
   const sem=VP.fotos.filter(f=>VP.atr[f.id]<0);
@@ -4330,7 +4447,7 @@ function vpDesenhar(){const l=$('vpLista'),ops=['<option value="-1">(não inclui
     b.ondrop=ev=>{ev.preventDefault();b.classList.remove('alvo');const id=ev.dataTransfer.getData('text/plain');if(id&&id in VP.atr)vpMove(id,+b.dataset.i)}});
   vpConta()}
 // muda uma foto de ocorrência (arrastar ou lista); ao mudar, fica marcada para o relatório
-function vpMove(id,i){const r=$('vpLista').closest('.rc')||$('vpLista').parentElement,sc=r.scrollTop;VP.atr[id]=i;VP.inc[id]=i>=0;vpGuarda();vpDesenhar();r.scrollTop=sc;vpAgenda()}
+function vpMove(id,i){const r=$('vpLista').closest('.rc')||$('vpLista').parentElement,sc=r.scrollTop;VP.atr[id]=i;VP.man[id]=true;VP.inc[id]=i>=0;vpGuarda();vpDesenhar();r.scrollTop=sc;vpAgenda()}
 function vpConta(){$('vpLista').querySelectorAll('.vpOc[data-i]').forEach(b=>{const i=+b.dataset.i,F=VP.fotos.filter(f=>VP.atr[f.id]===i),n=F.filter(f=>VP.inc[f.id]).length,el=b.querySelector('.vpN');if(el)el.textContent=F.length?`${n} de ${F.length} foto${F.length===1?'':'s'} no relatório`:''})}
 
 async function vpImagens(){const ids=VP.fotos.map(f=>f.id).filter(id=>!VP.img[id]);let feitas=0;
@@ -4375,13 +4492,14 @@ function vpPdf(){
       y+=2.5;doc.setDrawColor(226,232,240).setLineWidth(.2).line(M,y-1.5,W-M,y-1.5)})}
   // serviços programados para a semana seguinte
   const P=$('vpProg').value.split('\n').map(x=>x.trim()).filter(Boolean);
-  if(P.length){const s0=vpProxSeg(),s1=rpAddD(s0,6);sec(`Serviços programados para a semana seguinte (${rpDM(s0)} a ${rpDM(s1)})`);
+  if(P.length){const s0=vpProxSeg(),s1=rpAddD(s0,6);sec(`Planeamento da semana seguinte (${rpDM(s0)} a ${rpDM(s1)})`);
     const rx=/^([^:]{1,28}):\s*(.+)$/,Tb=P.filter(l=>rx.test(l)),Ls=P.filter(l=>!rx.test(l));
     if(Tb.length)tab(['Dia','Serviço'],Tb.map(l=>{const m=l.match(rx);return[m[1],m[2]]}),{0:{cellWidth:32,fontStyle:'bold'}});
     Ls.forEach(l=>par(l,true));
     falta(10);doc.setFont('helvetica','italic').setFontSize(8.4).setTextColor(100,116,139);
     doc.splitTextToSize(san('Programação sujeita a alterações em função da necessidade de empenhamento operacional excecional ou de necessidades pontuais.'),CW).forEach(l=>{T(l,M,y);y+=3.8});y+=2;doc.setTextColor(...INK)}
-  pdfRodape(doc,{fontes:'Fontes: Ifprotec (registo de ocorrências do SMPC); registo fotográfico das equipas do SMPC. Documento interno.',contacto:true});
+  [['vpPes','Pessoal'],['vpMeios','Meios e equipamentos']].forEach(([id,t])=>{const L=$(id).value.split('\n').map(x=>x.trim()).filter(Boolean);if(L.length){sec(t);L.forEach(l=>par(l,true))}});
+  pdfRodape(doc,{fontes:'Fontes: Ifprotec (registo de ocorrências do SMPC); planeamento e briefing semanal do SMPC; registo fotográfico das equipas do SMPC. Documento interno.',contacto:true});
   return doc}
 let vpT=0;const vpAgenda=()=>{clearTimeout(vpT);vpT=setTimeout(vpGerar,700)};
 function vpGerar(){try{const doc=vpPdf();VP.pdf=doc.output('blob');if(VP.url)URL.revokeObjectURL(VP.url);VP.url=URL.createObjectURL(VP.pdf);$('vpPdf').src=VP.url;$('vpAviso').textContent=''}catch(e){$('vpAviso').textContent='Não foi possível gerar o PDF: '+e.message}}
@@ -4420,7 +4538,7 @@ BF_NOTAS.forEach(k=>$('bfN_'+k).addEventListener('input',()=>{BFP.ed=true;clearT
 $('bfAprAnt').onclick=()=>bfAprVai(-1);$('bfAprSeg').onclick=()=>bfAprVai(1);$('bfAprSai').onclick=bfAprSai;
 document.addEventListener('keydown',e=>{if(!$('bfApr').classList.contains('on'))return;if(e.key==='ArrowRight'||e.key==='PageDown'||e.key===' '){e.preventDefault();bfAprVai(1)}else if(e.key==='ArrowLeft'||e.key==='PageUp'){e.preventDefault();bfAprVai(-1)}else if(e.key==='Escape')bfAprSai()});$('pgFecha').onclick=pgFechar;$('pgGrava').onclick=pgGrava;$('pgNova').onclick=()=>{$('pgData').value='';pgLimpa()};$('pgApaga').onclick=pgApaga;
 $('pgAnt').onclick=()=>{PGM.seg=rpAddD(PGM.seg,-7);pgCarrega()};$('pgSeg').onclick=()=>{PGM.seg=rpAddD(PGM.seg,7);pgCarrega()};$('vpFecha').onclick=()=>$('vpOv').classList.remove('on');$('vpPer').onchange=()=>{vpPerAplica();vpCarregar()};$('vpDe').onchange=$('vpAte').onchange=()=>{$('vpPer').value='pers'};$('vpCarrega').onclick=()=>{VP.img={};vpCarregar()};
-$('vpSintese').oninput=()=>{VP.sinEd=true;vpGuarda()};$('vpInternos').oninput=()=>{VP.intEd=true;vpGuarda()};$('vpProg').oninput=()=>{VP.progEd=true;vpGuarda()};$('vpMax').onchange=()=>{VP.inc={};vpPropor();vpGuarda();vpDesenhar();vpAgenda()};
+$('vpSintese').oninput=()=>{VP.sinEd=true;vpGuarda()};$('vpInternos').oninput=()=>{VP.intEd=true;vpGuarda()};$('vpProg').oninput=()=>{VP.progEd=true;vpGuarda()};$('vpPes').oninput=()=>{VP.pesEd=true;vpGuarda();vpAgenda()};$('vpMeios').oninput=()=>{VP.meiosEd=true;vpGuarda();vpAgenda()};$('vpMax').onchange=()=>{VP.inc={};vpPropor();vpGuarda();vpDesenhar();vpAgenda()};
 $('vpPrev').onclick=vpGerar;$('vpPdfBtn').onclick=()=>{vpGerar();if(VP.pdf)descarrega(VP.url,vpNome())};
 $('vpEml').onclick=async()=>{vpGerar();if(!VP.pdf){$('vpMsg').textContent='Gere primeiro o PDF.';return}
   const eml=relEmlTexto($('vpAssunto').value,$('vpCorpo').value,await blobB64(VP.pdf),vpNome());

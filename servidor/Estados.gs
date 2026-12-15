@@ -36,7 +36,7 @@ function estadosPost_(o) {
       orig: String(e.orig || '').slice(0, 160),
       ate: /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(ate) ? ate.slice(0, 16) : '',
       guardado: new Date().toISOString(),
-      por: a.id
+      por: authQuem_(a)
     };
     p.setProperty('AN_ESTADOS', JSON.stringify(g));
     return authJson_({ ok: true, estados: g });

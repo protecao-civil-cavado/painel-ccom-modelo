@@ -130,7 +130,7 @@ function contactosPost_(o) {
   const grupos = L.grupos.filter(g => g.perfis.indexOf(a.id) >= 0)
     .map(g => ({ nome: g.nome, contactos: g.contactos.map(c => { const x = Object.assign({}, c); delete x.ord; return x; }) }));
   const r = { ok: true, grupos: grupos, lido: L.lido, alterado: L.alterado };
-  if (AUTH_PERFIS[a.id] && AUTH_PERFIS[a.id].admin) r.url = L.url;
+  if (a.admin) r.url = L.url;
   return authJson_(r);
 }
 

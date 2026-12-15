@@ -57,7 +57,7 @@ function programacaoPost_(o) {
   if (!/^pg_/.test(String(o.acao || ''))) return null;
   const a = authDeToken_(o.t);
   if (!a) return authJson_({ ok: false, erro: 'sessao' });
-  if (PG_CFG.PERFIS.indexOf(String(a.id).toUpperCase()) < 0) return authJson_({ ok: false, erro: 'sem_acesso' });
+  if (PG_CFG.PERFIS.indexOf(String(a.id).toUpperCase()) < 0 && !a.rel) return authJson_({ ok: false, erro: 'sem_acesso' });
   try {
     const sh = pgFolha_();
     if (o.acao === 'pg_lista') {
@@ -97,7 +97,7 @@ function programacaoPost_(o) {
           const ant = pgObj_(sh.getRange(i + 2, 1, 1, PG_COLS.length).getValues()[0]);
           const linha = PG_COLS.map(function (c) {
             if (c === 'id' || c === 'criado_por' || c === 'criado_em') return ant[c] || '';
-            if (c === 'alterado_por') return a.id;
+            if (c === 'alterado_por') return authQuem_(a);
             if (c === 'alterado_em') return ag;
             return v[c];
           });
@@ -105,7 +105,7 @@ function programacaoPost_(o) {
           return authJson_({ ok: true, id: ant.id });
         }
         const id = 'PG' + Utilities.formatDate(new Date(), 'Europe/Lisbon', 'yyMMddHHmmss') + Math.floor(Math.random() * 90 + 10);
-        sh.appendRow(PG_COLS.map(function (c) { return c === 'id' ? id : c === 'criado_por' ? a.id : c === 'criado_em' ? ag : c === 'alterado_por' || c === 'alterado_em' ? '' : v[c]; }));
+        sh.appendRow(PG_COLS.map(function (c) { return c === 'id' ? id : c === 'criado_por' ? authQuem_(a) : c === 'criado_em' ? ag : c === 'alterado_por' || c === 'alterado_em' ? '' : v[c]; }));
         return authJson_({ ok: true, id: id });
       }
     } finally { lock.releaseLock(); }

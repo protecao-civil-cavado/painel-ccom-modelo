@@ -4,6 +4,8 @@
  * As fotos do grupo DPC-OPERACIONAL são copiadas do telemóvel (Android: pasta
  * Android/media/com.whatsapp/WhatsApp/Media/WhatsApp Images, ficheiros IMG-AAAAMMDD-WA0000.jpg)
  * para a pasta do Drive criada por instalarFotosVP(). Podem ficar soltas ou em subpastas (uma por semana).
+ * Recomendado: uma subpasta por ocorrência com o n.º no nome (ex.: "20014321 Gualtar"). O painel associa
+ * essas fotos à ocorrência pelo número; as restantes associa pelo dia e pela hora.
  * O painel lê a lista, propõe a que ocorrência pertence cada foto e o CorMPC confirma antes de gerar o PDF.
  *
  * Instalação (uma vez):
@@ -22,6 +24,7 @@ var FVP = {
   NOME: MUN_SIGLA_NOME + ' · Fotos do relatório semanal (VP) · RESERVADO',
   PERFIS: ['CORMPC', 'SMPC', 'DIRIGENTES'],
   MAX_LOTE: 6,
+  FOLGA_DIAS: 21,   // fotos em subpasta com n.º de ocorrência: aceita até 21 dias antes/depois do período
   TZ: 'Europe/Lisbon'
 };
 
@@ -59,11 +62,14 @@ function fvpInfo_(fi, pasta) {
   if (!hora && preservada && (!dia || modTxt.slice(0, 10) === dia)) { dia = modTxt.slice(0, 10); hora = modTxt.slice(11, 16); fonte = 'ficheiro'; }
   var semData = !dia;
   if (!dia) dia = Utilities.formatDate(cri, FVP.TZ, 'yyyy-MM-dd');   // sem data: fica no dia do carregamento, para escolher à mão
-  return { id: fi.getId(), nome: nome, pasta: pasta, dia: dia, hora: hora, fonte: fonte, semData: semData, bytes: fi.getSize() };
+  // n.º da ocorrência no nome da subpasta (ex.: "20014321 Gualtar"): números com 5 ou mais algarismos
+  var oc = String(pasta || '').match(/\d{5,}/g) || [];
+  return { id: fi.getId(), nome: nome, pasta: pasta, oc: oc, dia: dia, hora: hora, fonte: fonte, semData: semData, bytes: fi.getSize() };
 }
 
 function fvpListar_(de, ate) {
   var raiz = fvpPasta_(), out = [];
+  var folga = function (d, n) { var t = new Date(d.slice(0, 10) + 'T12:00:00Z'); t.setUTCDate(t.getUTCDate() + n); return t.toISOString().slice(0, 10); };
   // percorre a pasta e todas as subpastas (ex.: 2026 / DEZEMBRO / SEMANA 1), até 6 níveis
   var junta = function (pasta, nomePasta, nivel) {
     var it = pasta.getFiles();
@@ -72,6 +78,9 @@ function fvpListar_(de, ate) {
       if (!/^image\//.test(fi.getMimeType())) continue;
       var x = fvpInfo_(fi, nomePasta);
       if (x.dia >= de.slice(0, 10) && x.dia <= ate.slice(0, 10)) out.push(x);
+      // numa subpasta com o n.º da ocorrência, entra mesmo com data fora do período (ex.: foto sem hora copiada dias depois);
+      // o painel só a usa se o número for de uma ocorrência do período
+      else if (x.oc.length && x.dia >= folga(de, -FVP.FOLGA_DIAS) && x.dia <= folga(ate, FVP.FOLGA_DIAS)) { x.fora = true; out.push(x); }
     }
     if (nivel >= 6) return;
     var sp = pasta.getFolders();
@@ -114,7 +123,7 @@ function fvpImagem_(id, sz) {
  * GET …/exec?t=<sessão>&acao=fotovp&ids=id1,id2,…&sz=1000                       → imagens (até 6 por pedido)
  */
 function fotosVpGet_(e, sessao) {
-  if (FVP.PERFIS.indexOf(String(sessao && sessao.id || '').toUpperCase()) < 0) return authJson_({ erro: 'sem_acesso' });
+  if (!sessao || !sessao.rel) return authJson_({ erro: 'sem_acesso' });   // só contas com "Acesso aos relatórios" (Gerir contas)
   var p = (e && e.parameter) || {};
   try {
     if (p.acao === 'fotovp') {

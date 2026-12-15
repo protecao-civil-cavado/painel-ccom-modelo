@@ -126,7 +126,7 @@ function eqAbrir_(a, r) {
   const prec = Number(r.precisao_m);
   sh.appendRow([id, equipa, eqTxt_(r.viatura, 30), lat.toFixed(6), lon.toFixed(6),
     isFinite(prec) && prec > 0 ? String(Math.round(prec)) : '', desc, eqHora_(r.inicio) || agora, EQ_EM_CURSO,
-    '', '', '', a.id, agora, '', '']);
+    '', '', '', authQuem_(a), agora, '', '']);
   eqMudou_();
   return { ok: true, id: id };
 }
@@ -146,7 +146,7 @@ function eqFechar_(a, r) {
   let fim = eqHora_(r.conclusao) || eqAgora_();
   if (inicio && fim < inicio) return { ok: false, erro: 'A hora de conclusão é anterior à de início (' + inicio.replace('T', ' ') + ').' };
   sh.getRange(lin, c, 1, 4).setValues([[EQ_CONCLUIDA, fim, km ? String(Math.round(Number(km))) : '', eqTxt_(r.observacoes, 500)]]);
-  sh.getRange(lin, EQ_COLS.indexOf('concluido_por') + 1, 1, 2).setValues([[a.id, eqAgora_()]]);
+  sh.getRange(lin, EQ_COLS.indexOf('concluido_por') + 1, 1, 2).setValues([[authQuem_(a), eqAgora_()]]);
   eqMudou_();
   return { ok: true, id: id };
 }
