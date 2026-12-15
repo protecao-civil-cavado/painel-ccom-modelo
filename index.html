@@ -453,16 +453,16 @@ body.terreno #eqOv{background:#0f172a}body.terreno #eqBox{width:100vw;height:100
 <body>
 <div id="loginOv" role="dialog" aria-modal="true" aria-labelledby="lgTit"><form id="loginBox" autocomplete="on">
   <h2 id="lgTit" style="text-transform:uppercase">CCOM {{MUN}}</h2><div class="sub">Centro de Coordenação Operacional Municipal · Apoio à Decisão<br>Acesso reservado. Entre com o seu utilizador pessoal (ex.: NOME.APELIDO) e a sua palavra-passe.</div>
-  <label for="lgU">Utilizador</label><input id="lgU" name="username" autocomplete="username" autocapitalize="characters" spellcheck="false" required>
-  <label for="lgP">Palavra-passe</label><input id="lgP" name="password" type="password" autocomplete="current-password" required>
+  <label for="lgU">Utilizador</label><input id="lgU" name="username" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" required>
+  <label for="lgP">Palavra-passe</label><input id="lgP" name="password" type="password" autocomplete="current-password" autocapitalize="none" autocorrect="off" spellcheck="false" required>
   <div id="lgMsg" role="alert"></div><button id="lgOk" type="submit">Entrar</button></form></div>
 <div id="usrOv" role="dialog" aria-modal="true"><div id="usrBox">
   <h3 id="usrTit">Sessão</h3><div id="usrInfo" style="font-size:12px;color:#94a3b8;margin-top:4px"></div>
   <button class="sec" id="usrSai" type="button">Terminar sessão</button>
   <div id="usrProp"><hr><h3 style="font-size:13px">Alterar a minha palavra-passe</h3>
-   <label for="usrAtual">Palavra-passe atual</label><input id="usrAtual" type="password" autocomplete="current-password">
-   <label for="usrMinha">Nova palavra-passe (mín. 10 caracteres)</label><input id="usrMinha" type="password" autocomplete="new-password">
-   <label for="usrMinha2">Repita a nova palavra-passe</label><input id="usrMinha2" type="password" autocomplete="new-password">
+   <label for="usrAtual">Palavra-passe atual</label><input id="usrAtual" type="password" autocapitalize="none" autocorrect="off" spellcheck="false" autocomplete="current-password">
+   <label for="usrMinha">Nova palavra-passe (mín. 10 caracteres)</label><input id="usrMinha" type="password" autocapitalize="none" autocorrect="off" spellcheck="false" autocomplete="new-password">
+   <label for="usrMinha2">Repita a nova palavra-passe</label><input id="usrMinha2" type="password" autocapitalize="none" autocorrect="off" spellcheck="false" autocomplete="new-password">
    <button id="usrPwP" type="button">Alterar a minha palavra-passe</button></div>
   <div id="usrAdm" style="display:none"><hr><button id="usrContas" type="button">👥 Gerir contas</button>
    <div id="usrArr" style="display:none;font-size:12px;color:#fbbf24;margin-top:8px">Está a usar a conta de arranque CORMPC. Crie a sua conta pessoal com "Administrador" assinalado: a partir daí a CORMPC deixa de entrar.</div></div>
@@ -839,7 +839,7 @@ body.terreno #eqOv{background:#0f172a}body.terreno #eqBox{width:100vw;height:100
   <div class="rh"><h3 id="rpTit">Relatório de período do CCOM</h3><button id="rpFecha" title="Fechar (Esc)">×</button></div>
   <div class="rg">
     <div class="rc">
-      <div class="tabs" id="rpTabs" style="display:none"><button data-t="per" class="on">Período (1 página)</button></div>
+      <div class="tabs" id="rpTabs"><button data-t="per" class="on">Período (1 página)</button><button data-t="met">Atualização meteorológica (72 h)</button></div>
       <p class="rn">Proposta gerada com os dados do painel e o histórico do Ifprotec. <b>Reveja e edite antes de enviar.</b> Nada é enviado a partir daqui.</p>
       <div id="rpCtlSem">
         <div class="dt"><label>Histórico: de<input type="datetime-local" id="rpDe"></label><label>até<input type="datetime-local" id="rpAte"></label></div>
@@ -907,7 +907,7 @@ body.terreno #eqOv{background:#0f172a}body.terreno #eqBox{width:100vw;height:100
       <p class="rn" id="accResumo"></p></div>
     <div class="accF"><fieldset><legend id="accLeg">Nova conta</legend>
       <label>Nome (como aparece nos registos)<input id="accNome" maxlength="80" placeholder="ex.: Joana Silva (ULPC)"></label>
-      <label>Utilizador (para entrar)<input id="accId" maxlength="40" placeholder="JOANA.SILVA" autocapitalize="characters" spellcheck="false"></label>
+      <label>Utilizador (para entrar)<input id="accId" maxlength="40" placeholder="JOANA.SILVA" autocapitalize="none" autocorrect="off" spellcheck="false"></label>
       <label>Perfil de acesso<select id="accPerfil"></select></label>
       <label class="ck"><input type="checkbox" id="accAdmin"> Administrador (gere contas e palavras-passe)</label>
       <label class="ck"><input type="checkbox" id="accRel"> Acesso aos relatórios (Relatório, Período, Relatório ao executivo, Briefing semanal)</label>
@@ -1072,7 +1072,7 @@ const CFG={
   NOMES:{ecmwf_ifs025:'ECMWF ENS',ecmwf_aifs025:'ECMWF AIFS',gfs025:'GFS ENS',icon_seamless_eps:'ICON EPS',ukmo_global_ensemble_20km:'UKMO ENS',gem_global:'GEM ENS'},
   HORAS:72,BLOCO:6,CCOM_TEL:MUN.ccomTel||'', // contacto do CCOM que consta nas medidas do relatório (editável)
   // Relatórios semanal e de período: série da numeração (CCOM = a mesma do relatório atual; outro texto, p. ex. 'CCOM-S', cria uma série própria)
-  SERIE:{sem:'CCOM',per:'CCOM'},
+  SERIE:{sem:'CCOM',per:'CCOM',met:'CCOM'},
   // Ocorrência significativa: mais de SIG.meios meios (veículos). O critério das entidades (SIG.entidades) só se aplica se o histórico
   // trouxer o n.º de entidades; a API do Ifprotec não o dá (só a entidade que regista), por isso hoje vale só o critério dos meios.
   SIG:{meios:2,entidades:1},
@@ -3589,6 +3589,7 @@ $('relCcomPer').oninput=()=>relRefrescar(true);$('relAtual').onchange=()=>relRef
 const RP={crit:'',tipo:'sem',H:null,L:[],prevD:null,ger:{},txt:{},on:{},pdf:null,url:null,t:null,emailEd:false,avisos:[],num:null};
 const RP_SECS={
   sem:[['prevG','Gráfico: previsão para os próximos 7 dias',0],['sintese','Síntese',3],['hist','Histórico da semana: total e tipologias ("Tipologia: n")',7],['sig','Ocorrências significativas (uma por linha)',5],['freg','Freguesias afetadas ("Freguesia: n")',6],['pront','Estados de prontidão em vigor (briefing CCOS Cávado)',2],['prevTab','Previsão: quadro diário (gerado pelo painel)',0],['prev','Previsão: comentário',5],['avisos','Avisos IPMA',3],['nota','Informação adicional',2]],
+  met:[['prevG','Gráfico: previsão para as próximas 72 h',0],['prevTab','Quadro por blocos de 6 h (gerado pelo painel)',0],['prev','Síntese da previsão',5],['avisos','Avisos IPMA decretados',3],['sit','Situações em acompanhamento: avaliação',6],['efeitos','Efeitos expectáveis',4],['medidas','Medidas a adotar',7],['nota','Informação adicional',2]],
   per:[['prevG','Gráfico: previsão para o período',0],['barr','Barragens do Cávado (SVARH)',0],['prev','Previsão meteorológica',5],['sig','Ocorrências significativas no período',4],['freg','Ocorrências por freguesia ("Freguesia: n")',6],['tip','Ocorrências por tipologia ("Tipologia: n")',6],['nota','Informação adicional',2]]};
 const RP_PAR=/^(.+?):\s*(\d+)\s*$/;
 function rpNum(x){return typeof x==='number'&&isFinite(x)?x:Array.isArray(x)?x.length:(x!=null&&x!==''&&!isNaN(+x)?+x:null)}
@@ -3972,16 +3973,65 @@ function rpTextos(de,ate,extra){
   }
   RP.avisos=av;return T}
 
+/* ---- atualização meteorológica pontual: próximas 72 h em blocos de 6 h ---- */
+function rpMetNiv(X,k){const b=S.blocos[k],x=X[k],L=CFG.LIM;
+  const ws=avisosRel().filter(w=>['Precipitação','Vento','Trovoada'].includes(w.tipo)&&sobrepoe(w,b));
+  const cv=Math.max(nivelCheia(X,k),...ws.map(w=>AV_N[w.nivel]||0),lvl(x.raj90||0,L.vigRaj,L.aleRaj,L.proRaj),x.pCape>=L.vigCape?1:0),fr=nivelFrio(X,k);
+  return{n:Math.max(cv,fr),cv,fr}}
+function rpMetLinhas(){
+  const C=S.calc&&S.calc[PP];if(!C||!S.blocos.length)return null;
+  const k=Math.min(S.blocos.length,Math.ceil(72/CFG.BLOCO)),cen0=S.cen;S.cen='cons';const B=[];
+  try{for(let i=0;i<k;i++){const b=S.blocos[i],x=C.blocos[i];B.push(Object.assign({b,x},rpMetNiv(C.blocos,i)))}}finally{S.cen=cen0}
+  return B}
+async function rpMetTextos(){
+  const T={},av=[],B=rpMetLinhas();RP.metB=B;
+  if(!B){T.prev='Previsão indisponível neste momento (o painel ainda não calculou os blocos de 6 h).';RP.avisos=['Previsão indisponível.'];return T}
+  const ini=B[0].b.ini,fim=B[B.length-1].b.fim,nmax=Math.max(...B.map(z=>z.n)),cv=Math.max(...B.map(z=>z.cv)),fr=Math.max(...B.map(z=>z.fr));
+  const tot=B.reduce((a,z)=>a+(z.x.chuva||0),0),rj=B.reduce((m,z)=>(z.x.raj90||0)>(m?m.x.raj90||0:-1)?z:m,null),tn=B.filter(z=>z.x.tmin!=null).reduce((m,z)=>!m||z.x.tmin<m.x.tmin?z:m,null),tx=B.filter(z=>z.x.tmax!=null).reduce((m,z)=>!m||z.x.tmax>m.x.tmax?z:m,null);
+  const bl=z=>`${dow(z.b.ini)} ${rpDM(z.b.ini)}, ${z.b.ini.slice(11,13)}-${z.b.fim.slice(11,13)}h`;
+  const pv=[`Nível recomendado para as próximas ${B.length*CFG.BLOCO} h: ${NOMEN[nmax]} (a validar pelo CorMPC).`,
+    `Precipitação acumulada prevista: cerca de ${Math.round(tot)} mm (consenso dos modelos).`];
+  if(rj&&rj.x.raj90!=null)pv.push(`Rajada máxima (P90): até ${Math.round(rj.x.raj90)} km/h, ${bl(rj)}.`);
+  if(tn&&tx)pv.push(`Temperatura: mínima de ${Math.round(tn.x.tmin)} °C (${bl(tn)}) e máxima de ${Math.round(tx.x.tmax)} °C.`);
+  const crit=B.filter(z=>z.n>=1);pv.push(crit.length?`Períodos acima de Monitorização: ${crit.map(z=>`${bl(z)} (${NOMEN[z.n]})`).join('; ')}.`:'Sem períodos acima de Monitorização.');
+  T.prev=pv.join('\n');
+  const A=rpAvisos(ini,fim);T.avisos=A.length?A.join('\n'):`Sem avisos do IPMA em vigor nem previstos até ${rpDH(fim)}.`;
+  // situações em acompanhamento: última avaliação automática (hora a hora, no ponto de cada situação, com os critérios definidos)
+  try{if(!SI.ok)await siCarregar()}catch(e){}
+  const SA=SI.ok?siAtivas():[];
+  if(!SI.ok)T.sit='Situações em acompanhamento indisponíveis nesta conta ou sem ligação ao servidor.';
+  else if(!SA.length)T.sit='Sem situações em acompanhamento.';
+  else T.sit=SA.map(x=>{const a=siAv(x),c=siCrit(x),em=a&&a.em?` (avaliação de ${rpDM(a.em)} às ${String(a.em).slice(11,16)})`:'';
+    if(!c||!c.ativo)return`${x.titulo}${x.risco?' (risco '+x.risco.toLowerCase()+')':''}: sem critérios meteorológicos definidos; acompanhar pela previsão geral.`;
+    if(a&&a.nivel>=0)return`${x.titulo}: ${String(a.nome).toUpperCase()}${em}. ${(a.motivos||[]).join('; ')}.${a.medidas?' Medidas: '+a.medidas:''}`;
+    return`${x.titulo}: nenhum critério atingido nas próximas ${c.pos||48} h${em}.`}).join('\n');
+  // efeitos e medidas: chuva e vento pelo nível de cheia/vento; gelo pelos pontos críticos
+  const E=cv>=1?relEfeitos(null,cv):[],M=cv>=1?relMedEnt(cv):[];
+  if(fr>=1){E.push('Formação de gelo no pavimento, sobretudo nos pontos críticos identificados, de madrugada e ao início da manhã.');
+    M.push(fr>=3?'Gelo: espalhamento de sal pelo SMPC nos pontos críticos e sinalização ou corte de via pela Divisão de Vias e Passeios ou pelo SMPC.'
+      :fr>=2?'Gelo: avisar as Juntas de Freguesia e o SMPC; preparar sal e sinalização para os pontos críticos.':'Gelo: avisar as Juntas de Freguesia dos pontos críticos.')}
+  T.efeitos=E.length?E.join('\n'):relEfeitos(null,0).join('\n');
+  T.medidas=M.length?M.join('\n'):relMedEnt(0).join('\n');
+  T.nota='';
+  if(!SI.ok)av.push('Sem acesso às situações em acompanhamento.');
+  RP.avisos=av;return T}
+
 /* ---- interface ---- */
 function rpSecsDesenha(){
   const el=$('rpSecs');el.innerHTML=RP_SECS[RP.tipo].map(([k,t,r])=>`<div class="rsec"><label class="rs"><input type="checkbox" data-k="${k}" ${RP.on[k]===false?'':'checked'}> ${esc(t)}</label>${r?`<textarea data-k="${k}" rows="${r}" spellcheck="true">${esc(RP.txt[k]||'')}</textarea>`:''}</div>`).join('');
   el.onchange=e=>{const k=e.target.dataset.k;if(k&&e.target.type==='checkbox'){RP.on[k]=e.target.checked;rpRefrescar()}};
   el.oninput=e=>{const k=e.target.dataset.k;if(k&&e.target.tagName==='TEXTAREA'){RP.txt[k]=e.target.value;rpRefrescar(true)}}}
 function rpJanela(){
+  if(RP.tipo==='met'){const f=new Date();return{de:localNaive(f),ate:localNaive(new Date(f.getTime()+72*3600e3)),h:72}}
   if(RP.tipo==='per'){const h=+$('rpH').value,f=new Date();return{de:localNaive(new Date(f.getTime()-h*3600e3)),ate:localNaive(f),h}}
   return{de:$('rpDe').value,ate:$('rpAte').value}}
 async function rpGerar(){
   const J=rpJanela(),st=$('rpEstado');
+  if(RP.tipo==='met'){st.textContent='A ler a previsão, os avisos e as situações…';$('rpGera').disabled=true;
+    try{RP.num=null;RP.H=null;RP.L=[];RP.prevD=null;RP.J=J;RP.agora=new Date();RP.txt=await rpMetTextos();RP.ger=Object.assign({},RP.txt);
+      st.textContent=`Previsão de ${fmtHM(RP.agora)}: ${RP.metB?RP.metB.length+' blocos de 6 h':'indisponível'}.`;rpSecsDesenha();RP.emailEd=false;rpRefrescar()}
+    catch(e){st.textContent='Não foi possível gerar: '+e.message}finally{$('rpGera').disabled=false}
+    return}
   if(!J.de||!J.ate||J.de>=J.ate){st.textContent='Indique um período válido (início anterior ao fim).';return}
   if(RP.tipo==='sem'&&!$('rpPrevAte').value){st.textContent='Indique até que dia vai a previsão.';return}
   st.textContent='A ler o histórico e a previsão…';$('rpGera').disabled=true;
@@ -4006,7 +4056,7 @@ function rpRefrescar(manterEmail){
 function rpAbrir(tipo){
   if(!rpPode()){alertaSemPerfil();return}
   RP.tipo=tipo;RP.J=null;RP.num=null;RP.txt={};RP.on={};$('rpTabs').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.t===tipo));
-  $('rpTit').textContent=tipo==='sem'?'Relatório semanal do CCOM':'Relatório de período do CCOM';
+  $('rpTit').textContent=tipo==='sem'?'Relatório semanal do CCOM':tipo==='met'?'Atualização meteorológica do CCOM (72 h)':'Relatório de período do CCOM';
   $('rpCtlSem').style.display=tipo==='sem'?'':'none';$('rpCtlPer').style.display=tipo==='per'?'':'none';
   if(tipo==='sem')rpPadrao();
   try{$('rpAssin').value=localStorage.getItem('smpc_assin')||'Com os melhores cumprimentos,\n\n'+MUN.assinatura}catch(e){}
@@ -4015,12 +4065,17 @@ function rpAbrir(tipo){
 function alertaSemPerfil(){mostrarAlerta('Sem acesso','Os relatórios semanal e de período só podem ser gerados pelo CorMPC ou pelo SMPC.')}
 
 /* ---- email ---- */
-function rpPeriodoTxt(o){return o.tipo==='sem'?`de ${rpDH(o.J.de)} a ${rpDH(o.J.ate)}`:`das últimas ${o.h} h (${rpDH(o.J.de)} a ${rpDH(o.J.ate)})`}
-function rpAssunto(o){return o.tipo==='sem'?`Proteção Civil | CCOM ${NM} | Relatório semanal: ocorrências de ${rpDM(o.J.de)} a ${rpDM(o.J.ate)} e previsão até ${rpDM($('rpPrevAte').value)}`
+function rpPeriodoTxt(o){return o.tipo==='met'?`de ${rpDH(o.J.de)} a ${rpDH(o.J.ate)}`:o.tipo==='sem'?`de ${rpDH(o.J.de)} a ${rpDH(o.J.ate)}`:`das últimas ${o.h} h (${rpDH(o.J.de)} a ${rpDH(o.J.ate)})`}
+function rpAssunto(o){if(o.tipo==='met')return`Proteção Civil | CCOM ${NM} | Atualização meteorológica: próximas 72 h (${rpDH(localNaive(o.agora))})`;return o.tipo==='sem'?`Proteção Civil | CCOM ${NM} | Relatório semanal: ocorrências de ${rpDM(o.J.de)} a ${rpDM(o.J.ate)} e previsão até ${rpDM($('rpPrevAte').value)}`
   :`Proteção Civil | CCOM ${NM} | Relatório de período: últimas ${o.h} h (${rpDH(o.J.ate)})`}
 function rpEmail(o){
   const hh=+fmtHM(o.agora).slice(0,2),L=[hh<13?'Bom dia,':hh<20?'Boa tarde,':'Boa noite,',''];
   const on=k=>o.on[k]!==false&&(o.txt[k]||'').trim();
+  if(o.tipo==='met'){L.push(`Segue em anexo a atualização da previsão meteorológica para as próximas 72 h (${rpPeriodoTxt(o)}), com os avisos do IPMA, a avaliação das situações em acompanhamento, os efeitos expectáveis e as medidas a adotar.`,'');
+    if(on('prev'))L.push(...o.txt.prev.trim().split('\n').slice(0,2),'');
+    if(on('avisos'))L.push('Avisos IPMA: '+o.txt.avisos.trim().split('\n').join('; '),'');
+    if(on('nota'))L.push(o.txt.nota.trim(),'');
+    L.push($('rpAssin').value.trim());return L.join('\n')}
   L.push(o.tipo==='sem'?`Segue em anexo o relatório semanal do Centro de Coordenação Operacional Municipal (CCOM) - Apoio à Decisão, com o histórico de ocorrências ${rpPeriodoTxt(o)} e a previsão meteorológica até ${rpDiaNome({dia:$('rpPrevAte').value}).toLowerCase()}.`
     :`Segue em anexo o relatório de período do Centro de Coordenação Operacional Municipal (CCOM) - Apoio à Decisão, com as ocorrências ${rpPeriodoTxt(o)} e a previsão para as próximas ${o.h} h.`,'');
   if(o.tipo==='sem'&&on('sintese'))L.push(o.txt.sintese.trim(),'');
@@ -4048,12 +4103,23 @@ function rpPdf(o){
     if(mx&&P.length>mx+1){const resto=P.slice(mx).reduce((a,q)=>a+(+q[1]||0),0),n=P.length-mx;P=P.slice(0,mx).concat([[`Outras ${n} (${cab==='Freguesia'?'freguesias':'tipologias'})`,String(resto)]])}
     if(cmp>=3)R=R.filter(l=>/^Total/.test(l));if(!col)R.forEach(l=>par(l,false,/^Total/.test(l)));const B=col?P.concat(R.map(l=>[l,''])):P;
     if(B.length){falta(10);return tab([cab,'N.º'],B,x,w,{columnStyles:{1:{halign:'right',cellWidth:14}},didParseCell:h=>{if(h.section==='body'&&h.row.index>=P.length)h.cell.styles.fontStyle='italic'}})}return y};
-  y=pdfCabecalho(doc,{agora:o.agora,num:o.num,serie:o.serie,linha:o.tipo==='sem'?`Relatório semanal · Histórico ${rpDM(o.J.de)} a ${rpDM(o.J.ate)} · Previsão até ${rpDM($('rpPrevAte').value)}`:`Relatório de período · Últimas ${o.h} h e previsão das próximas ${o.h} h`});
+  y=pdfCabecalho(doc,{agora:o.agora,num:o.num,serie:o.serie,linha:o.tipo==='met'?`Atualização meteorológica · Próximas 72 h em blocos de 6 h · ${rpDH(o.J.de)} a ${rpDH(o.J.ate)}`:o.tipo==='sem'?`Relatório semanal · Histórico ${rpDM(o.J.de)} a ${rpDM(o.J.ate)} · Previsão até ${rpDM($('rpPrevAte').value)}`:`Relatório de período · Últimas ${o.h} h e previsão das próximas ${o.h} h`});
   if(curto)y-=3;
-  if(on('prevG')){const G=o.tipo==='per'?(()=>{const r=pgHoras(o.h);return r&&r.cols.length?pgGrafHoras(r):null})():(PG.dias&&PG.dias.length?pgGrafDias(PG.dias):null);
-    if(G){sec(o.tipo==='per'?`Previsão para as próximas ${o.h} h`:'Previsão para os próximos 7 dias');y+=pdfPrevGraf(doc,G,M,y-1,CW,curto)}}
+  if(on('prevG')){const G=o.tipo!=='sem'?(()=>{const r=pgHoras(o.h);return r&&r.cols.length?pgGrafHoras(r):null})():(PG.dias&&PG.dias.length?pgGrafDias(PG.dias):null);
+    if(G){sec(o.tipo!=='sem'?`Previsão para as próximas ${o.h} h`:'Previsão para os próximos 7 dias');y+=pdfPrevGraf(doc,G,M,y-1,CW,curto)}}
   if(o.tipo==='per'&&on('barr')&&BARR.d&&(BARR.d.estacoes||[]).length){sec('Barragens do Cávado (SVARH, APA)');if(cmp<3){doc.setFont('helvetica','normal').setFontSize(8).setTextColor(...INK);const ls=doc.splitTextToSize(san(barrResumoTxt()),CW);ls.forEach(l=>{T(l,M,y);y+=3.6})}y=pdfBarr(doc,M,y,CW,true,AZ)+3}
-  if(o.tipo==='sem'){
+  if(o.tipo==='met'){const B=RP.metB||[],COR=[[209,250,229],[254,240,199],[254,215,170],[254,202,202]];
+    if(on('prevTab')&&B.length){sec(`Previsão por blocos de 6 h (concelho de ${NM})`);falta(30);
+      y=tab(['Bloco','Chuva (mm)','Intervalo (mm)','Rajada P90 (km/h)','T. mín./máx. (°C)','Nível'],B.map(z=>[`${dow(z.b.ini)} ${rpDM(z.b.ini)} ${z.b.ini.slice(11,13)}-${z.b.fim.slice(11,13)}h`,Math.round(z.x.chuva||0),`${Math.round(z.x.min||0)} a ${Math.round(z.x.max||0)}`,z.x.raj90==null?'':Math.round(z.x.raj90),z.x.tmin==null?'':`${Math.round(z.x.tmin)} / ${Math.round(z.x.tmax)}`,NOMEN[z.n]]),M,CW,
+        {columnStyles:{1:{halign:'right'},2:{halign:'center'},3:{halign:'right'},4:{halign:'center'}},didParseCell:h=>{if(h.section==='body'&&h.column.index===5){h.cell.styles.fillColor=COR[B[h.row.index].n]||COR[0];h.cell.styles.fontStyle='bold'}}})+3;
+      doc.setFont('helvetica','normal').setFontSize(7).setTextColor(100,116,139);T(`Consenso (mediana) de ${CFG.MODELOS.length} modelos de ensemble (${PP}); intervalo entre modelos. O nível junta chuva, vento, trovoada, frio e avisos do IPMA.`,M,y+.5);y+=6.5;doc.setTextColor(...INK)}
+    if(on('prev')&&tx('prev')){sec('Síntese da previsão');lin('prev').forEach((l,i)=>par(l,i>0,i===0))}
+    if(on('avisos')&&tx('avisos')){sec('Avisos meteorológicos do IPMA');lin('avisos').forEach(l=>par(l,lin('avisos').length>1))}
+    if(on('sit')&&tx('sit')){sec('Situações em acompanhamento: avaliação');lin('sit').forEach(l=>par(l,true))}
+    if(on('efeitos')&&tx('efeitos')){sec('Efeitos expectáveis');lin('efeitos').forEach(l=>par(l,true))}
+    if(on('medidas')&&tx('medidas')){sec('Medidas a adotar');lin('medidas').forEach(l=>par(l,true))}
+    if(on('nota')&&tx('nota')){sec('Informação adicional');lin('nota').forEach(l=>par(l))}
+  }else if(o.tipo==='sem'){
     if(on('sintese')&&tx('sintese')){sec('Síntese');lin('sintese').forEach(l=>par(l))}
     if(on('hist')&&tx('hist')){sec(`Histórico da semana anterior (${rpDH(o.J.de)} a ${rpDH(o.J.ate)})`);y=quadroPares('hist','Tipologia',M,CW)}
     if(on('sig')&&tx('sig')){sec(`Ocorrências significativas (${RP.crit||'mais de '+CFG.SIG.meios+' meios'})`);lin('sig').forEach(l=>par(l,lin('sig').length>1||/ · /.test(l)))}
@@ -4085,7 +4151,7 @@ function rpPdf(o){
       y=Math.max(a,b,y)}
     if(on('nota')&&tx('nota')){sec('Informação adicional');lin('nota').forEach(l=>par(l))}
   }
-  pdfRodape(doc,{num:o.num,fontes:'Fontes: Ifprotec (registo de ocorrências do SMPC e bombeiros); Open-Meteo (ensembles ECMWF, GFS, ICON-EPS, UKMO, GEM; CC BY 4.0); IPMA (avisos)'+(o.tipo==='sem'?'; briefing CCOS Cávado.':'.'),contacto:true});
+  pdfRodape(doc,{num:o.num,fontes:(o.tipo==='met'?'Fontes: Open-Meteo':'Fontes: Ifprotec (registo de ocorrências do SMPC e bombeiros); Open-Meteo')+' (ensembles ECMWF, GFS, ICON-EPS, UKMO, GEM; CC BY 4.0); IPMA (avisos)'+(o.tipo==='sem'?'; briefing CCOS Cávado.':'.'),contacto:true});
   return doc}
 
 /* O relatório de período cabe sempre numa página: se passar, volta a gerar mais compacto
@@ -4520,7 +4586,7 @@ function rpImprimir(){
   f.onload=()=>{setTimeout(()=>{try{f.contentWindow.focus();f.contentWindow.print()}catch(e){window.open(RP.url,'_blank')}},400)};
   document.body.appendChild(f);setTimeout(()=>f.remove(),120000);
   $('rpMsg').textContent=`Relatório Nº${num} enviado para impressão. O PDF numerado fica também para descarregar e enviar. Se cancelar, o número já ficou atribuído: ajuste "Próximo n.º".`;rpNumMostrar()}
-function rpNomePdf(){const p=localNaive(RP.agora||new Date()).replace(/[-:T]/g,'');return`CCOM_${FNM}_${RP.tipo==='sem'?'Relatorio_Semanal':'Relatorio_Periodo_'+(RP.J&&RP.J.h||'')+'h'}_${p.slice(0,8)}_${p.slice(8,12)}.pdf`}
+function rpNomePdf(){const p=localNaive(RP.agora||new Date()).replace(/[-:T]/g,'');return`CCOM_${FNM}_${RP.tipo==='met'?'Atualizacao_Meteorologica_72h':RP.tipo==='sem'?'Relatorio_Semanal':'Relatorio_Periodo_'+(RP.J&&RP.J.h||'')+'h'}_${p.slice(0,8)}_${p.slice(8,12)}.pdf`}
 $('btnPer').onclick=()=>rpAbrir('per');
 $('btnVp').onclick=vpAbrir;
 $('btnProg').onclick=pgAbrir;$('btnSi').onclick=()=>siAbrir();$('siFecha').onclick=()=>$('siOv').classList.remove('on');$('siNova').onclick=()=>{SI.sel=null;siDesenha();$('siTitulo').focus()};$('siVerEnc').onchange=siDesenha;
