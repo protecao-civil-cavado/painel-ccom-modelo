@@ -903,7 +903,7 @@ body.terreno #eqOv{background:#0f172a}body.terreno #eqBox{width:100vw;height:100
 <div id="accOv" role="dialog" aria-modal="true" aria-labelledby="accTit"><div id="accBox">
   <div class="rh"><h3 id="accTit">Contas de acesso ao painel</h3><button id="accFecha" title="Fechar (Esc)">×</button></div>
   <div class="accG">
-    <div class="accL"><div class="rb"><button id="accNovo" type="button">+ Nova conta</button> <input id="accFiltro" placeholder="Procurar nome ou perfil" style="max-width:220px"></div>
+    <div class="accL"><div class="rb"><button id="accNovo" type="button">+ Nova conta</button> <button class="sec" id="accImp" type="button" title="Criar várias contas a partir de um Excel com as colunas Nome, Utilizador e Perfil">📥 Importar de Excel</button><input type="file" id="accImpF" accept=".xlsx,.xls,.csv" hidden> <input id="accFiltro" placeholder="Procurar nome ou perfil" style="max-width:220px"></div>
       <table id="accTab"><thead><tr><th>Nome</th><th>Utilizador</th><th>Perfil</th><th>Último acesso</th></tr></thead><tbody></tbody></table>
       <p class="rn" id="accResumo"></p></div>
     <div class="accF"><fieldset><legend id="accLeg">Nova conta</legend>
@@ -916,7 +916,13 @@ body.terreno #eqOv{background:#0f172a}body.terreno #eqBox{width:100vw;height:100
       <div class="rb"><button id="accGrava" type="button">Gravar</button> <button class="sec" id="accRepor" type="button">Gerar nova palavra-passe</button> <button class="sec" id="accApaga" type="button">Apagar</button></div>
       <div id="accPw"></div>
       <div id="accMsg" role="status"></div></fieldset>
-      <p class="rn">A palavra-passe gerada aparece só uma vez. Entregue-a pessoalmente; o titular muda-a depois em "Alterar a minha palavra-passe". Desativar uma conta termina de imediato as sessões dela.</p></div>
+      <p class="rn">A palavra-passe gerada aparece só uma vez. Entregue-a pessoalmente; o titular muda-a depois em "Alterar a minha palavra-passe". Desativar uma conta termina de imediato as sessões dela.</p>
+      <fieldset id="accImpBox" style="display:none"><legend>Importar contas de Excel</legend>
+        <p class="rn" id="accImpInfo"></p>
+        <div style="max-height:260px;overflow:auto"><table id="accImpTab" style="width:100%;border-collapse:collapse;font-size:12px"><thead><tr><th style="text-align:left">Nome</th><th style="text-align:left">Utilizador</th><th>Perfil</th><th>Relat.</th><th style="text-align:left">Estado</th></tr></thead><tbody></tbody></table></div>
+        <div class="rb"><button id="accImpCria" type="button">Criar contas</button> <button class="sec" id="accImpDesc" type="button" disabled>⬇ Descarregar Excel com as palavras-passe</button> <button class="sec" id="accImpFecha" type="button">Fechar</button></div>
+        <p class="rn">O Excel descarregado é a única cópia das palavras-passe geradas. Guarde-o num local reservado e apague-o depois de as entregar.</p>
+      </fieldset></div>
   </div></div></div>
 <div id="pqOv" role="alertdialog" aria-modal="true" aria-labelledby="pqTxt"><div id="pqBox"><p id="pqTxt"></p><label id="pqMotL" style="display:none">Motivo (fica no histórico)<input id="pqMot" maxlength="200"></label><div class="rb"><button id="pqSim" type="button">Confirmar</button> <button class="sec" id="pqNao" type="button">Cancelar</button></div></div></div>
 <div id="geOv" role="dialog" aria-modal="true" aria-labelledby="geTit"><div id="geBox">
@@ -1211,6 +1217,51 @@ function accMostraPw(id,pw){$('accPw').innerHTML=`Palavra-passe de <b>${esc(id)}
 $('accNome').oninput=()=>{if(!CTA.sel&&!$('accId').dataset.manual)$('accId').value=accIdDe($('accNome').value)};
 $('accId').oninput=()=>{$('accId').dataset.manual='1';$('accId').value=$('accId').value.toUpperCase()};
 $('accFiltro').oninput=accLista;
+/* importação de contas a partir de um Excel (Nome | Utilizador | Perfil | [Relatórios] | Password); o servidor gera as palavras-passe */
+const ACCI={L:[],wbNome:'',feito:false};
+function accXlsx(){return window.XLSX?Promise.resolve(window.XLSX):new Promise((ok,ko)=>{const sc=document.createElement('script');sc.src='https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js';sc.onload=()=>ok(window.XLSX);sc.onerror=()=>ko(new Error('Não foi possível carregar o leitor de Excel.'));document.head.appendChild(sc)})}
+const accNorm=t=>String(t==null?'':t).normalize('NFD').replace(/[̀-ͯ]/g,'').trim();
+function accImpDesenha(){
+  const ex=new Set(CTA.contas.map(c=>c.id)),cor={nova:'#93c5fd',existe:'#94a3b8',erro:'#fca5a5',criada:'#86efac'};
+  document.querySelector('#accImpTab tbody').innerHTML=ACCI.L.map(r=>{if(!r.estado)r.estado=r.erro?'erro':ex.has(r.id)?'existe':'nova';
+    const t=r.estado==='nova'?'a criar':r.estado==='existe'?'já existe (não muda)':r.estado==='criada'?'criada':r.erro;
+    return`<tr><td>${esc(r.nome)}</td><td>${esc(r.id)}</td><td style="text-align:center">${esc(r.perfil)}</td><td style="text-align:center">${r.rel?'sim':''}</td><td style="color:${cor[r.estado]||cor.erro}">${esc(t)}</td></tr>`}).join('');
+  const n=ACCI.L.filter(r=>r.estado==='nova').length;$('accImpCria').disabled=!n;$('accImpCria').textContent=n?`Criar ${n} conta(s)`:'Criar contas';
+  $('accImpDesc').disabled=!ACCI.L.some(r=>r.pw)}
+async function accImpLer(f){
+  const m=$('accMsg');m.className='';m.textContent='A ler o Excel…';
+  try{const X=await accXlsx(),wb=X.read(await f.arrayBuffer(),{type:'array'});
+    let sh=null,ri=-1,col=null;
+    for(const nm of wb.SheetNames){const A=X.utils.sheet_to_json(wb.Sheets[nm],{header:1,defval:''});
+      for(let i=0;i<Math.min(A.length,10);i++){const h=A[i].map(x=>accNorm(x).toLowerCase());const c={nome:h.indexOf('nome'),id:h.findIndex(x=>/^utilizador|^user/.test(x)),perfil:h.indexOf('perfil'),rel:h.findIndex(x=>/^relat|^acesso aos rel/.test(x)),pw:h.findIndex(x=>/^password|^palavra/.test(x))};
+        if(c.nome>=0&&c.perfil>=0){sh=A;ri=i;col=c;break}}if(sh)break}
+    if(!sh)throw new Error('Não encontrei as colunas Nome e Perfil.');
+    const P=CTA.perfis.map(p=>p.id),vistos=new Set();ACCI.wbNome=f.name.replace(/\.[^.]+$/,'');ACCI.feito=false;
+    ACCI.L=sh.slice(ri+1).filter(r=>String(r[col.nome]).trim()).map(r=>{
+      const nome=String(r[col.nome]).trim(),perfil=accNorm(r[col.perfil]).toUpperCase();
+      let id=col.id>=0?accNorm(r[col.id]).toUpperCase().replace(/\s+/g,'.'):'';if(!id)id=accIdDe(nome);
+      const rel=col.rel>=0&&/^(s|sim|x|yes|1|true)/i.test(accNorm(r[col.rel]));
+      let erro='';if(!/^[A-Z0-9]+([._-][A-Z0-9]+)*$/.test(id))erro='utilizador inválido';else if(P.includes(id))erro='utilizador igual a um perfil';else if(!P.includes(perfil))erro='perfil desconhecido';else if(vistos.has(id))erro='utilizador repetido no Excel';
+      vistos.add(id);return{nome,id,perfil,rel,erro,estado:'',pw:''}});
+    ACCI.L.forEach(r=>r.estado='');$('accImpBox').style.display='block';
+    $('accImpInfo').textContent=`${ACCI.L.length} linha(s) em "${f.name}". As contas que já existem não são alteradas.`;accImpDesenha();m.textContent=''}
+  catch(e){m.textContent=e.message}}
+$('accImp').onclick=()=>{$('accImpF').value='';$('accImpF').click()};
+$('accImpF').onchange=e=>{const f=e.target.files[0];if(f)accImpLer(f)};
+$('accImpFecha').onclick=async()=>{if(ACCI.L.some(r=>r.pw)&&!ACCI.feito&&!await pergunta('Ainda não descarregou o Excel com as palavras-passe. Se fechar, só as poderá repor uma a uma. Fechar mesmo assim?'))return;$('accImpBox').style.display='none';ACCI.L=[]};
+$('accImpCria').onclick=async()=>{
+  const L=ACCI.L.filter(r=>r.estado==='nova');if(!L.length||!await pergunta(`Criar ${L.length} conta(s) de acesso ao painel?`))return;
+  const b=$('accImpCria');b.disabled=true;let ok=0;
+  for(const r of L){$('accImpInfo').textContent=`A criar ${r.id} (${ok+1}/${L.length})…`;
+    try{const j=await accPede({acao:'contas_gravar',novo:true,id:r.id,nome:r.nome,perfil:r.perfil,admin:false,relatorios:r.rel,ativo:true});
+      if(j.ok){r.estado='criada';r.pw=j.pw||'';ok++}else{r.estado='erro';r.erro=j.erro||'erro'}}
+    catch(e){if(e.message==='sessao')return;r.estado='erro';r.erro='sem ligação'}
+    accImpDesenha()}
+  $('accImpInfo').textContent=`${ok} conta(s) criada(s). Descarregue agora o Excel com as palavras-passe.`;await accCarrega();accImpDesenha()};
+$('accImpDesc').onclick=async()=>{
+  const X=await accXlsx(),A=[['Nome','Utilizador','Perfil','Password','Relatórios','Estado']].concat(ACCI.L.map(r=>[r.nome,r.id,r.perfil,r.pw||'',r.rel?'Sim':'',r.estado==='criada'?'Criada '+new Date().toLocaleDateString('pt-PT'):r.estado==='existe'?'Já existia (palavra-passe não alterada)':(r.erro||'')]));
+  const ws=X.utils.aoa_to_sheet(A);ws['!cols']=[{wch:26},{wch:22},{wch:9},{wch:18},{wch:10},{wch:38}];const wb=X.utils.book_new();X.utils.book_append_sheet(wb,ws,'Contas');
+  X.writeFile(wb,`${ACCI.wbNome||'Contas'}_com_palavras-passe_RESERVADO.xlsx`);ACCI.feito=true};
 $('accAdmin').onchange=()=>{if(!CTA.sel&&$('accAdmin').checked)$('accRel').checked=true};
 $('accNovo').onclick=()=>{$('accPw').style.display='none';$('accMsg').textContent='';delete $('accId').dataset.manual;accFicha(null);$('accNome').focus()};
 $('accGrava').onclick=async()=>{
