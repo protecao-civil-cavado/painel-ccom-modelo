@@ -144,6 +144,7 @@ td.r,th.r{text-align:right}
 .barrT .vb{display:inline-block;width:46px;height:7px;background:#1e293b;border-radius:3px;vertical-align:middle;margin-left:5px;overflow:hidden}.barrT .vb i{display:block;height:100%;background:#38bdf8}
 .barrT tr.b1 td{background:rgba(234,179,8,.10)}.barrT tr.b2 td{background:rgba(220,38,38,.14)}.barrT .pt{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px;vertical-align:0}
 .oc.relev{border-left:3px solid #f97316;padding-left:4px;background:rgba(249,115,22,.07)}
+.oc .bFora{display:inline-block;margin-left:6px;padding:0 5px;border-radius:3px;background:#dc2626;color:#fff;font-size:9px;font-weight:800;letter-spacing:.3px;vertical-align:1px}
 .oc .bRel{display:inline-block;margin-left:6px;padding:0 5px;border-radius:3px;background:#f97316;color:#111;font-size:9px;font-weight:800;letter-spacing:.3px;vertical-align:1px}
 #ifpVista{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:0 0 6px}#ifpVista button{background:#0f1b30;border:1px solid var(--linha);color:var(--suave);border-radius:5px;padding:3px 9px;font-size:11px;cursor:pointer}
 #ifpVista button.on{background:#1e3a5f;color:#e2e8f0;border-color:#3b82f6}#ifpVista label{font-size:11px;color:var(--suave);display:flex;gap:4px;align-items:center;margin-left:auto}
@@ -2394,27 +2395,28 @@ function desenharIfp(){
   if(!CFG.IFPROTEC){r.textContent='';l.innerHTML='<div class="vazio">Ligação ao Ifprotec por configurar.</div>';return}
   const v7=IFP7.vista==='7d',R=S.ifpRes,regra=`mais de ${CFG.SIG.meios} meios e mais de ${CFG.SIG.entidades} entidade${CFG.SIG.entidades>1?'s':''}`;
   let base=v7?(IFP7.dados||[]):[...S.ifp];
-  const temEnt=base.some(o=>ocEnts(o)!=null),nRel=base.filter(o=>ocRelev(o,temEnt)).length;
+  const temEnt=base.some(o=>ocEnts(o)!=null),nRel=base.filter(o=>ocRelev(o,temEnt)).length,nFora=base.filter(o=>ocFora(o)).length;
   const regraTxt=temEnt?regra:`mais de ${CFG.SIG.meios} meios; o Ifprotec não indica o n.º de entidades`;
   if(v7){
     if(IFP7.aCarregar&&!IFP7.dados){r.textContent='';l.innerHTML='<div class="vazio">A ler o histórico dos últimos 7 dias…</div>';return}
     const porDia={};base.forEach(o=>{const d=String(o.data).slice(0,10);porDia[d]=(porDia[d]||0)+1});
     r.innerHTML=(IFP7.erro?`<span style="color:#fca5a5">⚠ ${esc(IFP7.erro)} Mostram-se só as das últimas 24 h que o painel já tem.</span> `:'')+
-      `<b>${IFP7.tot||base.length}</b> ocorrências desde ${psDM(IFP7.de||'')} ${psHM(IFP7.de||'')} · <b style="color:#fb923c">${nRel}</b> relevantes (${regraTxt}).`+
+      `<b>${IFP7.tot||base.length}</b> ocorrências desde ${psDM(IFP7.de||'')} ${psHM(IFP7.de||'')} · <b style="color:#fb923c">${nRel}</b> relevantes (${regraTxt})${nFora?` · <b style="color:#f87171">${nFora}</b> fora do concelho`:''}.`+
       (IFP7.semDet>0?`<br><span style="font-size:10px;color:var(--suave)">A lista mostra ${base.length}: as outras ${IFP7.semDet} são de saúde e de outras naturezas que o histórico só conta, sem detalhe.</span>`:'')+
       `<br><span style="font-size:10px;color:var(--suave)">Por dia${IFP7.semDet>0?' (sem as de saúde)':''}: ${Object.keys(porDia).sort().map(d=>`${psDM(d)} ${porDia[d]}`).join(' · ')}</span>`}
   else if(R){const pf=Object.entries(R.porFreg||{}).sort((a,b)=>b[1]-a[1]).slice(0,6).map(([n,c])=>`${esc(n.replace(/^Uni[aã]o das freguesias de\s+/i,'UF '))} (${c})`).join(' · ');
     r.innerHTML=(R.api===0?'<span style="color:#fca5a5">⚠ O Ifprotec devolveu 0 registos ao intermediário (confirme o acesso/palavra-passe da conta de leitura). </span>':(R.api>0&&!R.total?`<span style="color:#fca5a5">⚠ O Ifprotec devolveu ${R.api} registos mas nenhum passou os filtros (possível alteração de campos). </span>`:''))+`<b>${R.total}</b> ocorrências · <b>${S.ifp.length}</b> com detalhe`+(R.enc?` (+${R.enc} encerradas)`:'')+'.'+(R.outras?` Outras ${R.outras} só no total${pf?': '+pf:''}.`:'')+(nRel?` <b style="color:#fb923c">${nRel}</b> relevante${nRel>1?'s':''} (${regraTxt}).`:'')}
+  if(!v7&&nFora)r.insertAdjacentHTML('beforeend',` · <b style="color:#f87171">${nFora}</b> fora do concelho`);
   const lista=base.filter(o=>!IFP7.so||ocRelev(o,temEnt)).sort((a,b)=>String(b.data).localeCompare(String(a.data)));
   if(!lista.length){l.innerHTML=`<div class="vazio">${IFP7.so?'Sem ocorrências relevantes neste período.':v7?'Sem ocorrências nos últimos 7 dias.':'Sem ocorrências ativas nem do SMPC nas últimas 24 h.'}</div>`;return}
-  l.innerHTML=lista.map((o,i)=>{const enc=/encerrad/i.test(o.estado||'')||(v7&&!o.estado);const fr=freguesiaDe(o),rel=ocRelev(o,temEnt),m=ocMeios(o),e=ocEnts(o);
+  l.innerHTML=lista.map((o,i)=>{const enc=/encerrad/i.test(o.estado||'')||(v7&&!o.estado);const fr=freguesiaDe(o),rel=ocRelev(o,temEnt),m=ocMeios(o),e=ocEnts(o),fo=ocFora(o);
     const det=[m!=null?m+' meio'+(m===1?'':'s'):'',e!=null?e+' entidade'+(e===1?'':'s'):''].filter(Boolean).join(', ');
     const ents=o.listaEntidades||'';
-    return `<div class="oc${rel?' relev':''}" data-i="${i}" style="${enc&&!rel?'opacity:.6':''}"><div class="hr mono">${o.data?fmtHM(new Date(o.data)):'--:--'}${diaOc(o)?`<span style="display:block;font-size:9px;color:#64748b">${diaOc(o)}</span>`:''}</div><div><span class="nt">${esc(o.natureza||'')}</span>${rel?'<span class="bRel">RELEVANTE</span>':''}<div class="es">${o.entidadeNome?`<b style="color:${corEnt(o.entidadeNome)}">${esc(o.entidadeNome)}</b> · `:''}${o.estado?esc(o.estado)+' · ':''}${fr?esc(fr):'freguesia não indicada'}${det?' · '+det:''}${ents?' ('+esc(ents)+')':''}${o.operacionais?' · '+o.operacionais+' operac.':''}${o.lat==null?' · sem localização':''}</div></div></div>`}).join('');
+    return `<div class="oc${rel?' relev':''}" data-i="${i}" style="${enc&&!rel?'opacity:.6':''}"><div class="hr mono">${o.data?fmtHM(new Date(o.data)):'--:--'}${diaOc(o)?`<span style="display:block;font-size:9px;color:#64748b">${diaOc(o)}</span>`:''}</div><div><span class="nt">${esc(o.natureza||'')}</span>${rel?'<span class="bRel">RELEVANTE</span>':''}${fo?`<span class="bFora" title="Ocorrência fora do concelho de ${CONC_NOME}${fo!=='?'?' ('+esc(fo)+')':''}">FORA DO CONCELHO</span>`:''}<div class="es">${o.entidadeNome?`<b style="color:${corEnt(o.entidadeNome)}">${esc(o.entidadeNome)}</b> · `:''}${o.estado?esc(o.estado)+' · ':''}${fo&&fo!=='?'?`<b style="color:#f87171">${esc(fo)}</b>${fr?' · '+esc(fr):''}`:fr?esc(fr):'freguesia não indicada'}${det?' · '+det:''}${ents?' ('+esc(ents)+')':''}${o.operacionais?' · '+o.operacionais+' operac.':''}${o.lat==null?' · sem localização':''}</div></div></div>`}).join('');
   l.querySelectorAll('.oc').forEach(e=>e.onclick=()=>{const o=lista[+e.dataset.i];if(o.lat!=null)mapa.flyTo([o.lat,o.lon],14)});
   lista.forEach(o=>{if(o.lat==null||o.lon==null)return;const enc=/encerrad/i.test(o.estado||'')||(v7&&!o.estado),rel=ocRelev(o,temEnt);
     L.circleMarker([o.lat,o.lon],{radius:rel?9:7,color:rel?'#f97316':'#0b1220',weight:rel?3:2,fillColor:corEnt(o.entidadeNome),fillOpacity:enc?.45:.95,pane:'agua'})
-     .bindTooltip(`<b>${esc(o.natureza||'')}</b>${rel?' · <b style="color:#f97316">relevante</b>':''}<br>${esc(o.entidadeNome||'')}${o.estado?' · '+esc(o.estado):''}<br>${esc(freguesiaDe(o))}${o.data?'<br>'+psDM(o.data)+' '+psHM(o.data):''}`).addTo(gIfp)});
+     .bindTooltip(`<b>${esc(o.natureza||'')}</b>${rel?' · <b style="color:#f97316">relevante</b>':''}${ocFora(o)?' · <b style="color:#f87171">fora do concelho</b>':''}<br>${esc(o.entidadeNome||'')}${o.estado?' · '+esc(o.estado):''}<br>${esc(freguesiaDe(o))}${o.data?'<br>'+psDM(o.data)+' '+psHM(o.data):''}`).addTo(gIfp)});
 }
 /* ============ Barragens do Cávado (SVARH, APA), lidas pelo Apps Script (Svarh.gs) ============ */
 const BARR={d:null,erro:'',lido:0};
@@ -3140,6 +3142,7 @@ function relPdf(d,o){
         const pred=tp.length?`${tp[0][0]} (${tp[0][1]})${tp[1]&&tp[1][1]===tp[0][1]?`; ${tp[1][0]} (${tp[1][1]})`:''}`:'-';
         const me=[mt.length?mt.reduce((a,b)=>a+b,0)+' meios':'',nomes.size?nomes.size+' entidades diferentes ('+[...nomes].sort((a,b)=>a.localeCompare(b,'pt')).join(', ')+')':et.length?et.reduce((a,b)=>a+b,0)+' empenhamentos de entidades':''].filter(Boolean).join('; ')||'-';
         tit('Ocorrências últimos 7 dias:');tabAz(['N.º de ocorrências','Tipologia predominante','Meios e entidades totais'],[[tot,pred,me]],{0:{cellWidth:CW*.22,halign:'center'},1:{cellWidth:CW*.33}});
+        {const nf=rpForaNota(D);if(nf){doc.setFont('helvetica','bold').setFontSize(7.8).setTextColor(200,30,30);T(san(nf),M,y+1);y+=4.2;doc.setTextColor(30,41,59)}}
         if(REL7.semDet>0||REL7.erro){doc.setFont('helvetica','normal').setFontSize(7.5).setTextColor(100,116,139);const ls=doc.splitTextToSize(san(REL7.erro?'Histórico indisponível: só as últimas 24 h.':`Inclui ${REL7.semDet} ocorrências de saúde e de outras naturezas que o histórico só conta, sem detalhe: a tipologia predominante, os meios e as entidades referem-se às restantes ${D.length}.`),CW);ls.forEach((l,k)=>T(l,M,y+1+k*3.2));y+=3+ls.length*3.2;doc.setTextColor(30,41,59)}});
       if(rel.length){falta(18);doc.setFont('helvetica','bold').setFontSize(9.5).setTextColor(30,41,59);T('Ocorrências relevantes:',M,y+3.5);y+=5.5;
         doc.autoTable({startY:y,margin:{left:M,right:M},theme:'grid',styles:{font:'helvetica',fontSize:8.2,cellPadding:1.3,textColor:[30,41,59],lineColor:[203,213,225],lineWidth:.2,valign:'middle'},headStyles:{fillColor:AZ,textColor:255},
@@ -3943,7 +3946,23 @@ function rpJuntar(H,de,ate){ // histórico + o que o painel já tem (últimas 24
   let extra=0;psOcorr().filter(dentro).forEach(o=>{const k=String(o.id??o.data+o.natureza);
     if(!m.has(k)){extra++;m.set(k,Object.assign({},o,{meios:rpNum(o.meios??o.veiculos),entidades:rpNum(o.entidades)}))}});
   return{L:[...m.values()].sort((a,b)=>String(a.data).localeCompare(String(b.data))),extra}}
-const rpFreg=o=>psNomeF(psFreguesia(o)||freguesiaDe(o))||'Sem freguesia indicada';
+/* Ocorrências fora do concelho (apoio a concelhos vizinhos): pelo concelho que o Ifprotec indica; sem ele, pelas coordenadas
+   (fora do limite do concelho) ou, sem coordenadas, por uma freguesia que não é nenhuma das do concelho. */
+const CONC_NOME=NM;
+function ocFora(o){
+  const c=String(o&&o.concelho||'').trim();
+  if(c)return norm(c)===norm(CONC_NOME)?'':c;
+  if(!S.freg)return '';
+  if(o.lat!=null&&o.lon!=null&&S.limite)return dentro([+o.lon,+o.lat],S.limite.geometry||S.limite)?'':'?';
+  return freguesiaDe(o)&&!psFreguesia(o)?'?':'';
+}
+function ocForaTxt(o){const c=ocFora(o);return c?'Fora do concelho'+(c!=='?'?' ('+c+')':''):''}
+const rpFreg=o=>ocForaTxt(o)||psNomeF(psFreguesia(o)||freguesiaDe(o))||'Sem freguesia indicada';
+const rpForaNota=L=>{const n=L.filter(o=>ocFora(o)).length;return n?`${n} ocorrência${n>1?'s':''} fora do concelho de ${CONC_NOME} (apoio a concelhos vizinhos).`:''};
+/* nos quadros dos relatórios em PDF, as células "Fora do concelho…" saem a vermelho */
+function pdfForaPatch(){const A=window.jspdf&&window.jspdf.jsPDF&&window.jspdf.jsPDF.API;if(!A||!A.autoTable||A.autoTable._fora)return;const orig=A.autoTable;
+  A.autoTable=function(o){if(o&&typeof o==='object'&&!Array.isArray(o)){const u=o.didParseCell;o.didParseCell=h=>{if(u)u(h);if(h.section==='body'&&/^Fora do concelho/.test(String(h.cell.raw==null?'':h.cell.raw))){h.cell.styles.textColor=[200,30,30];h.cell.styles.fontStyle='bold'}}}return orig.apply(this,arguments)};A.autoTable._fora=1}
+addEventListener('load',pdfForaPatch);
 const rpConta=(L,f)=>{const c={};L.forEach(o=>{const k=f(o);c[k]=(c[k]||0)+1});return Object.entries(c).sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0],'pt'))};
 function rpSignif(L){
   const temEnt=L.some(o=>o.entidades!=null),temMeios=L.some(o=>o.meios!=null);
@@ -4000,7 +4019,7 @@ function rpTextos(de,ate,extra){
   const sigL=sg.s.map(rpLinhaSig);
   const sigVazio=`Sem ocorrências com ${RP.crit}.`;
   if(RP.tipo==='sem'){
-    T.hist=[H?`Total de ocorrências registadas: ${total} (de ${rpDH(de)} a ${rpDH(ate)}).`:`Total de ocorrências registadas: [histórico indisponível; preencher à mão] (de ${rpDH(de)} a ${rpDH(ate)}).`,...tips.map(([k,v])=>`${k}: ${v}`),...(outras?[`Outras naturezas (saúde e outras não detalhadas): ${outras}`]:[])].join('\n');
+    T.hist=[H?`Total de ocorrências registadas: ${total} (de ${rpDH(de)} a ${rpDH(ate)}).`:`Total de ocorrências registadas: [histórico indisponível; preencher à mão] (de ${rpDH(de)} a ${rpDH(ate)}).`,...tips.map(([k,v])=>`${k}: ${v}`),...(outras?[`Outras naturezas (saúde e outras não detalhadas): ${outras}`]:[]),...(rpForaNota(L)?['Das quais '+rpForaNota(L).replace(/^\d+ ocorrências? /,m=>m)]:[])].join('\n');
     T.sig=sigL.length?sigL.join('\n'):sigVazio;
     T.freg=fregs.length?fregs.map(([k,v])=>`${k}: ${v}`).join('\n'):'Sem ocorrências com freguesia identificada.';
     T.pront=rpPront();if(!T.pront)av.push('Sem briefing CCOS Cávado guardado neste navegador: preencha os estados de prontidão à mão.');
@@ -4313,7 +4332,7 @@ function bfDias(){const segA=rpAddD(BFP.seg,-7),D=BFP.sem||[];return[...Array(7)
 function bfTSem(){const D=BFP.sem;if(!D||!D.length)return null;const tp={};let tn=0,tm=0,th=0,thn=0;
   D.forEach(x=>{const t=(x.natureza||'Sem natureza').trim(),o=tp[t]=tp[t]||{n:0,m:0,h:0,hn:0};o.n++;tn++;const m=ocMeios(x);if(m!=null){o.m+=m;tm+=m}const h=hNum(x);if(h!=null){o.h+=h;o.hn++;th+=h;thn++}});
   return{h:['Tipologia','N.º','Meios','Horas'],num:[1,2,3],R:Object.entries(tp).sort((a,b)=>b[1].n-a[1].n||a[0].localeCompare(b[0])).map(([t,v])=>[t,v.n,v.m,v.hn?bfN1(v.h):'-']),
-    foot:['Total',tn,tm,thn?bfN1(th):'-'],nota:thn<tn?`Horas de empenhamento disponíveis em ${thn} de ${tn} ocorrências.`:''}}
+    foot:['Total',tn,tm,thn?bfN1(th):'-'],nota:[thn<tn?`Horas de empenhamento disponíveis em ${thn} de ${tn} ocorrências.`:'',rpForaNota(D)].filter(Boolean).join(' ')}}
 function bfTPlanAnt(){const P=BFP.planAnt;if(!P.length)return null;const real=P.filter(x=>x.estado==='Realizada').length;
   return{h:['Dia','Atividade','Equipa','Estado'],num:[3],R:P.map(x=>[rpDiaNome({dia:x.data},1),x.atividade+([x.local,x.freguesia].filter(Boolean).length?' · '+[x.local,x.freguesia].filter(Boolean).join(', '):''),x.equipa||'-',
     x.estado==='Realizada'?bfCel('Realizada','#bbf7d0'):x.estado==='Programada'?bfCel('Sem registo','#fde68a'):x.estado==='Cancelada'?bfCel('Cancelada','#e2e8f0'):bfCel(x.estado||'-','#fed7aa')]),
@@ -4559,13 +4578,13 @@ function vpPropor(){
   // por defeito entram as primeiras fotos de cada ocorrência, até ao máximo escolhido
   const mx=+$('vpMax').value,cont={};VP.fotos.forEach(f=>{if(f.id in VP.inc)return;const i=VP.atr[f.id];if(i<0){VP.inc[f.id]=false;return}cont[i]=(cont[i]||0)+1;VP.inc[f.id]=cont[i]<=mx})}
 function vpSinteseTxt(){const D=VP.oc;if(!D.length)return'Sem ocorrências do SMPC registadas no Ifprotec nesta semana.';
-  const tm=D.map(ocMeios).filter(v=>v!=null).reduce((a,b)=>a+b,0),op=D.map(x=>rpNum(x.operacionais)).filter(v=>v!=null).reduce((a,b)=>a+b,0),tp=rpConta(D,x=>(x.natureza||'Outras').trim()),fr=rpConta(D,x=>rpFreg(x));
+  const tm=D.map(ocMeios).filter(v=>v!=null).reduce((a,b)=>a+b,0),op=D.map(x=>rpNum(x.operacionais)).filter(v=>v!=null).reduce((a,b)=>a+b,0),tp=rpConta(D,x=>(x.natureza||'Outras').trim()),fr=rpConta(D.filter(x=>!ocFora(x)),x=>rpFreg(x));
   const hh=D.map(hNum).filter(v=>v!=null),ht=hh.reduce((a,b)=>a+b,0);
-  return `${vpSemanaInteira()?'Na':'No'} ${vpPerTxt()}, o SMPC registou ${D.length} ocorrência${D.length>1?'s':''} no Ifprotec, com ${tm} meio${tm===1?'':'s'}${op?` e ${op} operacionais`:''} empenhados${hh.length?`, num total de ${hTxt(ht)} de empenhamento${hh.length<D.length?` (em ${hh.length} das ${D.length} ocorrências com hora de encerramento)`:''}`:''}. As tipologias mais frequentes foram ${tp.slice(0,3).map(([t,n])=>`${t.toLowerCase()} (${n})`).join(', ')}; as freguesias com mais intervenções foram ${fr.slice(0,3).map(([f,n])=>`${f} (${n})`).join(', ')}.`}
+  return `${vpSemanaInteira()?'Na':'No'} ${vpPerTxt()}, o SMPC registou ${D.length} ocorrência${D.length>1?'s':''} no Ifprotec, com ${tm} meio${tm===1?'':'s'}${op?` e ${op} operacionais`:''} empenhados${hh.length?`, num total de ${hTxt(ht)} de empenhamento${hh.length<D.length?` (em ${hh.length} das ${D.length} ocorrências com hora de encerramento)`:''}`:''}. As tipologias mais frequentes foram ${tp.slice(0,3).map(([t,n])=>`${t.toLowerCase()} (${n})`).join(', ')}; as freguesias com mais intervenções foram ${fr.slice(0,3).map(([f,n])=>`${f} (${n})`).join(', ')}.${(n=>n?` ${n>1?'Das ocorrências, '+n+' foram':'Uma das ocorrências foi'} fora do concelho de ${CONC_NOME}, em apoio a concelhos vizinhos.`:'')(D.filter(o=>ocFora(o)).length)}`}
 function vpDesenhar(){const l=$('vpLista'),ops=['<option value="-1">(não incluir)</option>'].concat(VP.oc.map((o,i)=>`<option value="${i}">${esc(rpDM(o.data)+' '+String(o.data).slice(11,16)+' · '+(o.natureza||''))}</option>`)).join('');
   const ft=f=>`<div class="vpF${VP.inc[f.id]?' on':''}" data-id="${f.id}"><img alt="" src="${VP.img[f.id]||''}"><label><input type="checkbox" ${VP.inc[f.id]?'checked':''}> ${f.semData?'sem data':f.hora||'s/ hora'}${fvpOc(f,VP.oc)>=0?' <span title="Associada pelo n.º da subpasta: '+esc(f.pasta||'')+'">· 📁</span>':''}</label><select>${ops}</select></div>`;
   const blocos=VP.oc.map((o,i)=>{const F=VP.fotos.filter(f=>VP.atr[f.id]===i),m=ocMeios(o);
-    return `<div class="vpOc" data-i="${i}"><h4>${esc(rpDiaNome({dia:String(o.data).slice(0,10)},1)+' '+String(o.data).slice(11,16)+' · '+(o.natureza||'Sem natureza'))}</h4><div class="es">${o.numero?'N.º '+esc(o.numero)+' · ':''}${esc(o.local?o.local+', '+rpFreg(o):rpFreg(o))}${m!=null?' · '+m+' meio'+(m===1?'':'s'):''}${o.operacionais?' · '+o.operacionais+' operac.':''}${hNum(o)!=null?' · '+hTxt(hNum(o)):''}${o.estado?' · '+esc(o.estado):''} · <b class="vpN"></b></div><div class="vpFs">${F.length?F.map(ft).join(''):'<span class="es">Sem fotos.</span>'}</div></div>`});
+    return `<div class="vpOc" data-i="${i}"><h4>${esc(rpDiaNome({dia:String(o.data).slice(0,10)},1)+' '+String(o.data).slice(11,16)+' · '+(o.natureza||'Sem natureza'))}${ocFora(o)?` <span style="color:#f87171;font-size:11px">· ${esc(ocForaTxt(o).toUpperCase())}</span>`:''}</h4><div class="es">${o.numero?'N.º '+esc(o.numero)+' · ':''}${esc(o.local?o.local+', '+rpFreg(o):rpFreg(o))}${m!=null?' · '+m+' meio'+(m===1?'':'s'):''}${o.operacionais?' · '+o.operacionais+' operac.':''}${hNum(o)!=null?' · '+hTxt(hNum(o)):''}${o.estado?' · '+esc(o.estado):''} · <b class="vpN"></b></div><div class="vpFs">${F.length?F.map(ft).join(''):'<span class="es">Sem fotos.</span>'}</div></div>`});
   const sem=VP.fotos.filter(f=>VP.atr[f.id]<0);
   l.innerHTML=(VP.oc.length?blocos.join(''):'<p class="rn">Sem ocorrências do SMPC nesta semana.</p>')+(sem.length?`<div class="vpOc" data-i="-1"><h4>Fotos sem ocorrência atribuída (${sem.length})</h4><div class="es">Arraste cada foto para a ocorrência certa, ou escolha-a na lista por baixo da foto.</div><div class="vpFs">${sem.map(ft).join('')}</div></div>`:'');
   l.querySelectorAll('.vpF').forEach(e=>{const id=e.dataset.id,sel=e.querySelector('select'),ck=e.querySelector('input');sel.value=String(VP.atr[id]);
@@ -4598,6 +4617,7 @@ function vpPdf(){
   const sin=$('vpSintese').value.trim();if(sin){sec('Síntese');sin.split('\n').filter(Boolean).forEach(l=>par(l))}
   if(D.length){sec('Ocorrências por tipologia');const tp={};D.forEach(x=>{const t=(x.natureza||'Sem natureza').trim();(tp[t]=tp[t]||{n:0,m:0,h:0,hn:0}).n++;const m=ocMeios(x);if(m!=null)tp[t].m+=m;const h=hNum(x);if(h!=null){tp[t].h+=h;tp[t].hn++}});
     tab(['Tipologia','N.º de ocorrências','Meios','Horas de empenhamento'],Object.entries(tp).sort((a,b)=>b[1].n-a[1].n).map(([t,v])=>[t,v.n,v.m,v.hn?hTxt(v.h):'-']),{1:{halign:'center',cellWidth:32},2:{halign:'center',cellWidth:18},3:{halign:'center',cellWidth:34}});
+    {const nf=rpForaNota(D);if(nf){y+=.5;doc.setFont('helvetica','bold').setFontSize(7.8).setTextColor(200,30,30);T(san(nf),M,y);y+=4.5;doc.setTextColor(...INK)}}
     const an=D.filter(x=>{const m=ocMeiosBruto(x);return m!=null&&m>MEIOS_MAX});if(an.length){y+=.5;doc.setFont('helvetica','italic').setFontSize(7.8).setTextColor(100,116,139);doc.splitTextToSize(san(`Não contam nos meios ${an.length>1?'os valores anómalos registados':'o valor anómalo registado'} no Ifprotec: ${an.map(x=>`${ocMeiosBruto(x)} (${x.natureza||'sem natureza'}, ${rpDM(x.data)}${x.numero?', n.º '+x.numero:''})`).join('; ')}. Corrigir na ocorrência.`),CW).forEach(l=>{T(l,M,y);y+=3.6});y+=3;doc.setTextColor(...INK)}
     sec('Ocorrências por freguesia');const fr=rpConta(D,x=>rpFreg(x)),h=Math.ceil(fr.length/2);
     tab(['Freguesia','N.º','Freguesia','N.º'],[...Array(h)].map((_,i)=>[fr[i][0],fr[i][1],fr[i+h]?fr[i+h][0]:'',fr[i+h]?fr[i+h][1]:'']),{0:{cellWidth:CW/2-12},1:{halign:'center',cellWidth:12},2:{cellWidth:CW/2-12},3:{halign:'center',cellWidth:12}},{styles:{font:'helvetica',fontSize:8.2,cellPadding:1.1,textColor:INK,lineColor:[203,213,225],lineWidth:.2}})}
@@ -4608,7 +4628,8 @@ function vpPdf(){
     D.forEach((o,i)=>{const d=String(o.data).slice(0,10),F=VP.fotos.filter(f=>VP.atr[f.id]===i&&VP.inc[f.id]&&VP.img[f.id]),m=ocMeios(o);
       const NC=3,fw=(CW-(NC-1)*3)/NC,alt=F.length?Math.min(44,fw*.75):0;falta(12+(F.length?alt+3:0));
       if(d!==dAnt){doc.setFillColor(226,232,240).rect(M,y-3.6,CW,5.4,'F');doc.setFont('helvetica','bold').setFontSize(9.5).setTextColor(...AZ);T(rpDiaNome({dia:d}),M+2,y);y+=5.5;dAnt=d}
-      doc.setFont('helvetica','bold').setFontSize(9.5).setTextColor(...INK);T(`${String(o.data).slice(11,16)} · ${o.natureza||'Sem natureza'}`,M,y);y+=4.3;
+      doc.setFont('helvetica','bold').setFontSize(9.5).setTextColor(...INK);T(`${String(o.data).slice(11,16)} · ${o.natureza||'Sem natureza'}`,M,y);
+      if(ocFora(o)){const w=doc.getTextWidth(`${String(o.data).slice(11,16)} · ${o.natureza||'Sem natureza'}`);doc.setTextColor(200,30,30);T(san('  · '+ocForaTxt(o).toUpperCase()),M+w,y);doc.setTextColor(...INK)}y+=4.3;
       doc.setFont('helvetica','normal').setFontSize(8.6).setTextColor(71,85,105);
       doc.splitTextToSize(san([o.numero?'N.º '+o.numero:'',o.local?o.local+(rpFreg(o)?', '+rpFreg(o):''):rpFreg(o),m!=null?m+' meio'+(m===1?'':'s'):(ocMeiosBruto(o)!=null?'meios por confirmar ('+ocMeiosBruto(o)+' no Ifprotec)':''),o.operacionais?o.operacionais+(+o.operacionais===1?' operacional':' operacionais'):'',hNum(o)!=null?'empenhamento '+hTxt(hNum(o))+(o.saida&&o.fecho?` (${o.saida.slice(11,16)}–${o.fecho.slice(11,16)})`:''):'',o.kms?o.kms+' km':'',o.estado||''].filter(Boolean).join(' · ')),CW).forEach(l=>{T(l,M,y);y+=3.8});
       doc.setTextColor(...INK);doc.setFontSize(8.8);

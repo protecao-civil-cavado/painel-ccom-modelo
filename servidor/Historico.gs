@@ -24,7 +24,7 @@ var HIST = {
   PERFIS: ['CORMPC', 'SMPC', 'DIRIGENTES'],     // só estes perfis consultam o histórico (relatórios e briefing)
   COLS: ['id', 'data', 'natureza', 'codigo', 'entidade', 'estado', 'freguesia', 'lat', 'lon',
          'operacionais', 'meios', 'entidades', 'listaEntidades', 'relevante', 'primeiroRegisto', 'ultimoRegisto',
-         'numero', 'saida', 'fecho', 'kms', 'local', 'descricao', 'trabalhos'],
+         'numero', 'saida', 'fecho', 'kms', 'local', 'descricao', 'trabalhos', 'concelho'],
   ENCERRADA: /encerr|conclu|fechad|termin|finaliz/i,   // estados que contam como fim do empenhamento
   SMPC: /^smpc$|prote[cç][aã]o civil/i                  // só nas ocorrências do SMPC se guardam os textos
 };
@@ -165,7 +165,7 @@ function registarHistorico(forcar) {
           me.operacionais == null ? (s.operacionais == null ? '' : histNum_(s.operacionais)) : me.operacionais,
           me.meios == null ? (s.veiculos == null ? '' : histNum_(s.veiculos)) : me.meios,
           me.entidades == null ? '' : me.entidades, me.lista, rel ? 1 : 0, agora, agora,
-          ex.numero, ex.saida, '', ex.kms == null ? '' : ex.kms, ex.local, ex.descricao, ex.trabalhos]);
+          ex.numero, ex.saida, '', ex.kms == null ? '' : ex.kms, ex.local, ex.descricao, ex.trabalhos, s.concelho || '']);
         pos[id] = -1;
       } else if (i >= 0) {
         var r = linhas[i];
@@ -189,6 +189,7 @@ function registarHistorico(forcar) {
         if (ex.local) r[20] = ex.local;
         if (ex.descricao) r[21] = ex.descricao;
         if (ex.trabalhos) r[22] = ex.trabalhos;
+        if (s.concelho) r[23] = s.concelho;   // para assinalar as ocorrências fora do concelho
         mudadas[i] = 1;
       }
     });
@@ -236,7 +237,7 @@ function historicoGet_(e, sessao) {
       var o = { id: String(r[0]), data: String(r[1]), natureza: r[2], codigo: r[3], entidadeNome: r[4], estado: r[5],
         freguesia: r[6], lat: pub ? num(r[7]) : null, lon: pub ? num(r[8]) : null, operacionais: num(r[9]), meios: num(r[10]),
         entidades: num(r[11]), listaEntidades: String(r[12] || ''), reservada: !pub,
-        numero: String(r[16] || ''), saida: saida, fecho: fecho, kms: num(r[19]), horas: horas };
+        numero: String(r[16] || ''), saida: saida, fecho: fecho, kms: num(r[19]), horas: horas, concelho: String(r[23] || '') };
       if (vp) { o.local = String(r[20] || ''); o.descricao = String(r[21] || ''); o.trabalhos = String(r[22] || ''); }
       det.push(o);
     } else {
