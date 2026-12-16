@@ -92,7 +92,7 @@ Sempre que alterar um ficheiro do servidor, crie uma nova versão em **Implement
 | `SVARH_USER`, `SVARH_PASS` | SVARH da APA (barragens) |
 | `SI_EMAILS` | Quem recebe os avisos das situações em acompanhamento |
 | `GELO_SMPC_EMAILS`, `GELO_DVP_EMAILS`, `GELO_CC` | Avisos de gelo: SMPC, serviço de vias e Coordenador (em cópia) |
-| `GELO_ENVIO` | `teste` para enviar tudo só ao Coordenador enquanto revê os textos |
+| `GELO_ENVIO` | **Obrigatória para haver envio.** `teste` envia tudo só para `GELO_CC`, com a indicação de a quem seria enviado; `real` envia aos destinatários. Sem esta propriedade, nenhum aviso de gelo é enviado. |
 | `GH_TOKEN_APP` | Chave do GitHub para pôr a previsão do painel na app (`instalarPrevisaoApp`) |
 
 ## 5. Primeiro acesso e contas
@@ -106,7 +106,7 @@ Cada pessoa entra com a sua conta (ex.: `JOANA.SILVA`). As contas não são por 
 
 Em cada conta pode assinalar **Acesso aos relatórios**. Só as contas com essa caixa assinalada veem o Relatório, o Período, o Relatório ao executivo e o Briefing semanal, seja qual for o perfil.
 
-Desativar uma conta termina de imediato as sessões dessa pessoa. Se um dia todas as contas de administrador ficarem inacessíveis, execute `abrirContaCorMPC` no Apps Script: a conta CORMPC volta a entrar, com uma palavra-passe nova escrita no registo. Feche-a depois com `fecharContaCorMPC`.
+Desativar uma conta termina de imediato as sessões dessa pessoa. As sessões duram 24 horas; mudar ou repor a palavra-passe termina as sessões abertas noutros dispositivos. Se um dia todas as contas de administrador ficarem inacessíveis, execute `abrirContaCorMPC` no Apps Script: a conta CORMPC volta a entrar, com uma palavra-passe nova escrita no registo. Feche-a depois com `fecharContaCorMPC`.
 
 ### Fotografias do Relatório ao executivo
 
@@ -141,3 +141,7 @@ O painel é feito só de ficheiros estáticos (HTML, JavaScript, imagens). Qualq
 ## 10. Ajuda e propostas
 
 Use as **Issues** do repositório do modelo, `github.com/protecao-civil-cavado/painel-ccom-modelo/issues`. As propostas ficam visíveis para todos os municípios.
+
+## Segurança da conta Google
+
+O servidor corre com as permissões da conta Google onde está instalado. Use uma conta só para o painel, sem outros dados reservados, com a verificação em dois passos ativa, e dê acesso de edição ao projeto Apps Script só a quem precisa.

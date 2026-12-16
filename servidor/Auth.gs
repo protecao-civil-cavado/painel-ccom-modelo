@@ -21,8 +21,11 @@
  * Instalar: 1) colar este ficheiro; 2) correr "inicializarAcessos" (cria o segredo das sessões e copia as contas de
  * AUTH_UTILIZADORES); 3) Implementar > Gerir implementações > editar > Nova versão.
  * Para terminar todas as sessões de imediato: correr "terminarTodasAsSessoes".
+ * Sessões de 24 horas. Mudar ou repor a palavra-passe, ou mudar o perfil e as permissões de uma conta, termina as sessões dela.
+ * Palavras-passe guardadas com PBKDF2-HMAC-SHA256 (2000 iterações) e sal próprio; as contas antigas passam ao novo formato
+ * na primeira entrada, sem ser preciso repor nada.
  */
-const AUTH = { SESSAO_H: 168, MAX_FALHAS: 5, BLOQUEIO_MIN: 15, PW_MIN: 10 };
+const AUTH = { SESSAO_H: 24, MAX_FALHAS: 5, BLOQUEIO_MIN: 15, PW_MIN: 10, PBKDF2_IT: 2000 };
 
 /** Contas criadas antes da gestão no painel. São copiadas uma vez para as Propriedades do script (com a mesma
  *  palavra-passe) e a partir daí geridas no painel. Pode ficar vazio. */
@@ -54,9 +57,31 @@ function authSet_(k, v) { PropertiesService.getScriptProperties().setProperty(k,
 function authHex_(bytes) {
   return bytes.map(function (b) { return ('0' + (b & 0xff).toString(16)).slice(-2); }).join('');
 }
+/** Formato antigo (SHA-256 com sal): só para verificar contas ainda não convertidas. */
 function authHash_(sal, pw) {
   return authHex_(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, sal + ':' + pw, Utilities.Charset.UTF_8));
 }
+/** PBKDF2-HMAC-SHA256 (RFC 8018), um bloco de 32 bytes. Guardado como "p2$<iterações>$<hex>". */
+function authPbkdf2_(sal, pw, it) {
+  const chave = Utilities.newBlob(String(pw)).getBytes();
+  let u = Utilities.computeHmacSha256Signature(Utilities.newBlob(String(sal)).getBytes().concat([0, 0, 0, 1]), chave);
+  const t = u.slice();
+  for (let i = 1; i < it; i++) { u = Utilities.computeHmacSha256Signature(u, chave); for (let k = 0; k < t.length; k++) t[k] ^= u[k]; }
+  return 'p2$' + it + '$' + authHex_(t);
+}
+/** Confirma a palavra-passe de uma conta. Uma conta ainda no formato antigo passa ao novo quando a palavra-passe está certa. */
+function authVerifica_(id, pw) {
+  const hash = authProp_('AUTH_H_' + id), sal = authProp_('AUTH_S_' + id);
+  if (!hash || !sal) return false;
+  const m = /^p2\$(\d+)\$/.exec(hash);
+  if (m) return authIgual_(authPbkdf2_(sal, pw, Number(m[1])), hash);
+  if (!authIgual_(authHash_(sal, pw), hash)) return false;
+  authSet_('AUTH_H_' + id, authPbkdf2_(sal, pw, AUTH.PBKDF2_IT)); // conversão transparente, sem mudar a sessão
+  return true;
+}
+/** Geração das sessões de uma conta: muda quando a palavra-passe ou o perfil mudam, e as sessões anteriores deixam de valer. */
+function authGeracao_(id) { return authProp_('AUTH_G_' + id) || '0'; }
+function authNovaGeracao_(id) { authSet_('AUTH_G_' + id, String(Number(authGeracao_(id)) + 1)); }
 function authIgual_(a, b) {
   a = String(a); b = String(b);
   if (a.length !== b.length) return false;
@@ -67,7 +92,8 @@ function authIgual_(a, b) {
 function authPw_(id, pw) {
   const sal = Utilities.getUuid();
   authSet_('AUTH_S_' + id, sal);
-  authSet_('AUTH_H_' + id, authHash_(sal, pw));
+  authSet_('AUTH_H_' + id, authPbkdf2_(sal, pw, AUTH.PBKDF2_IT));
+  authNovaGeracao_(id); // termina todas as sessões desta conta
 }
 function authGerar_() {
   const alf = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789';
@@ -84,7 +110,7 @@ function authSegredo_() {
 
 function authTokenPara_(id) {
   const exp = Date.now() + AUTH.SESSAO_H * 3600e3;
-  const payload = Utilities.base64EncodeWebSafe(id + '|' + exp);
+  const payload = Utilities.base64EncodeWebSafe(id + '|' + exp + '|' + authGeracao_(id));
   const sig = Utilities.base64EncodeWebSafe(Utilities.computeHmacSha256Signature(payload, authSegredo_()));
   return { t: payload + '.' + sig, exp: exp };
 }
@@ -99,6 +125,7 @@ function authDeToken_(t) {
     const dec = Utilities.newBlob(Utilities.base64DecodeWebSafe(p[0])).getDataAsString().split('|');
     const conta = dec[0], exp = Number(dec[1]), c = authConta_(conta);
     if (!c || !(exp > Date.now())) return null;
+    if ((dec[2] || '0') !== authGeracao_(conta)) return null; // palavra-passe ou perfil mudaram depois de a sessão começar
     return { id: c.perfil, utilizador: conta, nome: c.nome, admin: c.admin, rel: c.rel, exp: exp };
   } catch (e) { return null; }
 }
@@ -163,9 +190,7 @@ function authLogin_(o) {
   const chave = 'auth_f_' + (existe ? id : 'x');
   const falhas = Number(cache.get(chave) || 0);
   if (falhas >= AUTH.MAX_FALHAS) return { ok: false, erro: 'Demasiadas tentativas. Aguarde ' + AUTH.BLOQUEIO_MIN + ' minutos.' };
-  const hash = existe ? authProp_('AUTH_H_' + id) : null;
-  const sal = existe ? authProp_('AUTH_S_' + id) : null;
-  if (!hash || !sal || !authIgual_(authHash_(sal, pw), hash)) {
+  if (!existe || !authVerifica_(id, pw)) {
     cache.put(chave, String(falhas + 1), AUTH.BLOQUEIO_MIN * 60);
     Utilities.sleep(1200);
     return { ok: false, erro: 'Utilizador ou palavra-passe incorretos.' };
@@ -198,10 +223,12 @@ function authContasPost_(o, a) {
     if (!o.novo && !atual) return { ok: false, erro: 'Conta desconhecida.' };
     if (proprio && (!admin || !ativo)) return { ok: false, erro: 'Não pode retirar a administração nem desativar a sua própria conta.' };
     const c = atual || { criado: new Date().toISOString(), por: a.utilizador };
+    const mudouAcesso = !!atual && (atual.perfil !== perfil || !!atual.admin !== admin || !!atual.relatorios !== relatorios || !!atual.ativo !== ativo);
     c.nome = nome; c.perfil = perfil; c.admin = admin; c.relatorios = relatorios; c.ativo = ativo; c.alterado = new Date().toISOString(); c.alterado_por = a.utilizador;
     authGravarConta_(id, c);
     const r = { ok: true, id: id };
     if (o.novo) { r.pw = authGerar_(); authPw_(id, r.pw); }
+    else if (mudouAcesso && !proprio) authNovaGeracao_(id); // mudou o perfil ou as permissões: a pessoa volta a entrar
     return r;
   }
   if (o.acao === 'contas_repor') {
@@ -240,8 +267,7 @@ function authPost_(o) {
     const cache = CacheService.getScriptCache(), chave = 'auth_f_' + id;
     const falhas = Number(cache.get(chave) || 0);
     if (falhas >= AUTH.MAX_FALHAS) return authJson_({ ok: false, erro: 'Demasiadas tentativas. Aguarde ' + AUTH.BLOQUEIO_MIN + ' minutos.' });
-    const hash = authProp_('AUTH_H_' + id), sal = authProp_('AUTH_S_' + id);
-    if (!hash || !sal || !authIgual_(authHash_(sal, atual), hash)) {
+    if (!authVerifica_(id, atual)) {
       cache.put(chave, String(falhas + 1), AUTH.BLOQUEIO_MIN * 60);
       Utilities.sleep(1200);
       return authJson_({ ok: false, erro: 'A palavra-passe atual não está certa.' });
@@ -249,8 +275,8 @@ function authPost_(o) {
     if (nova.length < AUTH.PW_MIN) return authJson_({ ok: false, erro: 'A palavra-passe deve ter pelo menos ' + AUTH.PW_MIN + ' caracteres.' });
     if (nova === atual) return authJson_({ ok: false, erro: 'A nova palavra-passe tem de ser diferente da atual.' });
     cache.remove(chave);
-    authPw_(id, nova);
-    return authJson_({ ok: true });
+    authPw_(id, nova); // termina as outras sessões desta conta; esta recebe um token novo
+    return authJson_(authResposta_(id, authTokenPara_(id)));
   }
   return null;
 }

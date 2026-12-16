@@ -289,12 +289,15 @@ function siIpma_() {
   if (g) return JSON.parse(g);
   let r = { nivel: '', inicio: '', fim: '' };
   try {
-    const w = JSON.parse(UrlFetchApp.fetch('https://api.ipma.pt/open-data/forecast/warnings/warnings_www.json', { muteHttpExceptions: true }).getContentText());
+    const res = UrlFetchApp.fetch('https://api.ipma.pt/open-data/forecast/warnings/warnings_www.json', { muteHttpExceptions: true });
+    if (res.getResponseCode() !== 200) throw new Error('IPMA ' + res.getResponseCode());
+    const w = JSON.parse(res.getContentText());
+    if (!Array.isArray(w)) throw new Error('IPMA: resposta inesperada');
     const lim = new Date(Date.now() + 72 * 3600e3).toISOString(), agora = new Date().toISOString();
     const N = { yellow: 'amarelo', orange: 'laranja', red: 'vermelho' };
     w.filter(function (x) { return x.idAreaAviso === MUNICIPIO.ipmaArea && /precipita/i.test(x.awarenessTypeName || '') && N[x.awarenessLevelID] && x.endTime >= agora && x.startTime <= lim; })
       .forEach(function (x) { const n = N[x.awarenessLevelID]; if (SI_AV_NIVEIS.indexOf(n) > SI_AV_NIVEIS.indexOf(r.nivel)) r = { nivel: n, inicio: x.startTime, fim: x.endTime }; });
-  } catch (e) {}
+  } catch (e) { r.falha = true; return r; } // indisponível NÃO é "sem avisos": fica assinalado e não vai para a cache
   c.put('si_ipma', JSON.stringify(r), 900);
   return r;
 }
@@ -325,14 +328,20 @@ function verificarSituacoes(soId) {
     let r; try { r = siAvaliar_(s); } catch (e) { out.push({ id: s.id, erro: e.message }); return; }
     if (!r) return;
     let ant = {}; try { ant = JSON.parse(s.aviso || '{}'); } catch (e) {}
+    const antN = ant.nivel == null ? -1 : ant.nivel;                       // último nível avaliado
+    const notN = ant.notificado == null ? antN : ant.notificado;           // último nível de que se enviou email
+    r.notificado = notN;
+    if (r.nivel !== notN) {
+      // o diário regista a mudança uma vez; o email repete-se de hora a hora até sair, e só então o nível conta como avisado
+      const env = siNotificar_(s, r, notN, r.nivel !== antN);
+      if (env.ok) { r.notificado = r.nivel; delete r.falha_envio; } else r.falha_envio = env.erro;
+    }
     sh.getRange(k + 2, iAv).setValue(JSON.stringify(r));
-    out.push({ id: s.id, titulo: s.titulo, nivel: r.nivel, nome: r.nome });
-    const antN = ant.nivel == null ? -1 : ant.nivel;
-    if (r.nivel !== antN) siNotificar_(s, r, antN);
+    out.push({ id: s.id, titulo: s.titulo, nivel: r.nivel, nome: r.nome, falha_envio: r.falha_envio || '' });
   });
   return out;
 }
-function siNotificar_(s, r, antN) {
+function siNotificar_(s, r, antN, registaDiario) {
   const sobe = r.nivel > antN, fim = r.nivel < 0;
   const tit = fim ? 'Fim do aviso' : (sobe ? 'AVISO' : 'Nível desce') + ': ' + r.nome;
   const txt = [
@@ -341,12 +350,15 @@ function siNotificar_(s, r, antN) {
     r.motivos.length ? 'Motivo: ' + r.motivos.join('; ') + '.' : '',
     'Previsão no local: até ' + r.met.c6f + ' mm em 6 h e ' + r.met.c24f + ' mm em 24 h nas próximas 72 h (' + r.met.c72 + ' mm no total); chuva dos 7 dias anteriores: ' + r.met.ant7 + ' mm.',
     r.ipma.nivel ? 'Aviso IPMA de precipitação (distrito): ' + r.ipma.nivel + '.' : '',
+    r.ipma.falha ? 'ATENÇÃO: não foi possível consultar os avisos do IPMA; a avaliação considera só a previsão e deve ser confirmada em www.ipma.pt.' : '',
     !fim && r.medidas ? '\nMEDIDAS A ADOTAR:\n' + r.medidas : '',
     '\nAvaliação automática do painel CCOM (' + r.em.replace('T', ' ') + '). Confirmar no local antes de decidir.'
   ].filter(Boolean).join('\n');
-  siGravarLinha_('Diario', null, { sit: s.id, data: siAgora_(), texto: '[Aviso automático] ' + tit + '. ' + r.motivos.join('; '), autor: 'PAINEL' }, 'PAINEL', 'DI');
+  if (registaDiario !== false) siGravarLinha_('Diario', null, { sit: s.id, data: siAgora_(), texto: '[Aviso automático] ' + tit + '. ' + r.motivos.join('; '), autor: 'PAINEL' }, 'PAINEL', 'DI');
   const dest = PropertiesService.getScriptProperties().getProperty('SI_EMAILS');
-  if (dest) try { MailApp.sendEmail({ to: dest, subject: '[' + MUN_SIGLA_NOME + '] ' + tit + ' · ' + s.titulo, body: txt }); } catch (e) { console.error('email: ' + e.message); }
+  if (!dest) { console.error('Situações: falta SI_EMAILS; aviso por enviar: ' + s.titulo); return { ok: false, erro: 'sem destinatários (SI_EMAILS)' }; }
+  try { MailApp.sendEmail({ to: dest, subject: '[' + MUN_SIGLA_NOME + '] ' + tit + ' · ' + s.titulo, body: txt }); return { ok: true }; }
+  catch (e) { console.error('Situações: falha no envio: ' + e.message); return { ok: false, erro: e.message }; }
 }
 /** Executar no editor para ver a avaliação de todas as situações ativas (não envia email). */
 function testarAvisosSituacoes() {

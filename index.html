@@ -237,6 +237,7 @@ body{padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-ri
 #accTab{width:100%;border-collapse:collapse;font-size:12px}#accTab th{text-align:left;color:#94a3b8;font-weight:600;border-bottom:1px solid #334155;padding:4px}#accTab td{padding:5px 4px;border-bottom:1px solid #1e293b;cursor:pointer}#accTab tr.sel td{background:#0d1a30}#accTab tr.off td{opacity:.5}#accTab small{color:#94a3b8}
 #accPw{display:none;background:#052e16;border:1px solid #16a34a;border-radius:8px;padding:10px;font-size:13px}#accPw code{font-size:17px;letter-spacing:1px;user-select:all;color:#bbf7d0}
 @media(max-width:760px){#accBox .accG{grid-template-columns:1fr}#accBox .accL{border-right:0;border-bottom:1px solid #334155}}
+#pqOv{position:fixed;inset:0;background:rgba(2,6,23,.75);z-index:10050;display:none;align-items:center;justify-content:center}#pqOv.on{display:flex}#pqBox{background:#0f172a;border:1px solid #475569;border-radius:12px;padding:18px 20px;width:min(520px,94vw);display:grid;gap:12px}#pqTxt{margin:0;white-space:pre-line;line-height:1.45}#pqBox label{display:grid;gap:4px;font-size:12px;color:#cbd5e1}#pqSim.perigo{background:#b91c1c;border-color:#b91c1c}
 #geLista .geI{padding:6px 8px;border:1px solid #334155;border-radius:8px;cursor:pointer;font-size:12px;margin-bottom:5px}#geLista .geI.sel{border-color:#38bdf8;background:#0d1a30}#geLista .geI.off{opacity:.5}#geLista small{color:#94a3b8;display:block}
 #geBox label{display:grid;gap:3px;font-size:12px;color:#cbd5e1}#geBox input[type=text],#geBox input:not([type]),#geBox textarea{width:100%;box-sizing:border-box}#geBox .geRow{display:grid;grid-template-columns:1fr 1fr;gap:8px}#geTesteOut{white-space:pre-wrap;font-size:11px;color:#cbd5e1;background:#0b1220;border:1px solid #334155;border-radius:8px;padding:8px;max-height:220px;overflow:auto}
 #rpOv,#vpOv,#pgOv,#bfOv,#siOv{position:fixed;inset:0;background:rgba(2,6,23,.8);z-index:10001;display:none;align-items:center;justify-content:center}
@@ -917,6 +918,7 @@ body.terreno #eqOv{background:#0f172a}body.terreno #eqBox{width:100vw;height:100
       <div id="accMsg" role="status"></div></fieldset>
       <p class="rn">A palavra-passe gerada aparece só uma vez. Entregue-a pessoalmente; o titular muda-a depois em "Alterar a minha palavra-passe". Desativar uma conta termina de imediato as sessões dela.</p></div>
   </div></div></div>
+<div id="pqOv" role="alertdialog" aria-modal="true" aria-labelledby="pqTxt"><div id="pqBox"><p id="pqTxt"></p><label id="pqMotL" style="display:none">Motivo (fica no histórico)<input id="pqMot" maxlength="200"></label><div class="rb"><button id="pqSim" type="button">Confirmar</button> <button class="sec" id="pqNao" type="button">Cancelar</button></div></div></div>
 <div id="geOv" role="dialog" aria-modal="true" aria-labelledby="geTit"><div id="geBox">
   <div class="rh"><h3 id="geTit">Pontos críticos de gelo</h3><button id="geFecha" title="Fechar (Esc)">×</button></div>
   <div class="geG">
@@ -1167,6 +1169,12 @@ $('pilUser').onclick=usrAbre;$('pilUser').onkeydown=e=>{if(e.key==='Enter'||e.ke
 $('usrFecha').onclick=()=>$('usrOv').classList.remove('on');
 $('usrSai').onclick=()=>{AUTH.s=null;try{localStorage.removeItem('smpc_sessao');localStorage.removeItem('smpc_contactos')}catch(e){}location.reload()};
 
+/* Confirmação dentro do painel (não depende das caixas do navegador, que podem estar bloqueadas). Devolve false ou {motivo}. */
+function pergunta(msg,o={}){return new Promise(ok=>{const ov=$('pqOv');$('pqTxt').textContent=msg;$('pqSim').textContent=o.sim||'Confirmar';$('pqSim').classList.toggle('perigo',!!o.perigo);
+  $('pqMotL').style.display=o.motivo?'grid':'none';$('pqMot').value='';ov.classList.add('on');setTimeout(()=>(o.motivo?$('pqMot'):$('pqSim')).focus(),30);
+  const fim=v=>{ov.classList.remove('on');document.removeEventListener('keydown',tec,true);ok(v)};
+  const tec=e=>{if(e.key==='Escape'){e.stopPropagation();fim(false)}else if(e.key==='Enter'&&document.activeElement!==$('pqNao')){e.preventDefault();fim({motivo:$('pqMot').value.trim()})}};
+  document.addEventListener('keydown',tec,true);$('pqSim').onclick=()=>fim({motivo:$('pqMot').value.trim()});$('pqNao').onclick=()=>fim(false)})}
 /* ---------- Gestão de contas (administradores) ---------- */
 const CTA={contas:[],perfis:[],sel:null,eu:''};
 function accData(x){if(!x)return '–';const d=new Date(x),f=n=>String(n).padStart(2,'0');return f(d.getDate())+'/'+f(d.getMonth()+1)+'/'+String(d.getFullYear()).slice(2)+' '+f(d.getHours())+':'+f(d.getMinutes())}
@@ -1218,11 +1226,11 @@ $('accGrava').onclick=async()=>{
   }catch(e){if(e.message!=='sessao')m.textContent='Sem ligação ao servidor.'}finally{b.disabled=false}
 };
 $('accRepor').onclick=async()=>{
-  if(!CTA.sel||!confirm('Gerar uma palavra-passe nova para '+CTA.sel+'? A atual deixa de funcionar.'))return;
+  if(!CTA.sel||!await pergunta('Gerar uma palavra-passe nova para '+CTA.sel+'? A atual deixa de funcionar.'))return;
   try{const r=await accPede({acao:'contas_repor',id:CTA.sel});if(!r.ok){$('accMsg').textContent=r.erro||'Não foi possível.';return}accMostraPw(r.id,r.pw);$('accMsg').textContent=''}catch(e){if(e.message!=='sessao')$('accMsg').textContent='Sem ligação ao servidor.'}
 };
 $('accApaga').onclick=async()=>{
-  if(!CTA.sel||!confirm('Apagar a conta '+CTA.sel+'? A pessoa deixa de poder entrar. Os registos que fez mantêm o nome.'))return;
+  if(!CTA.sel||!await pergunta('Apagar a conta '+CTA.sel+'? A pessoa deixa de poder entrar. Os registos que fez mantêm o nome.'))return;
   try{const r=await accPede({acao:'contas_apagar',id:CTA.sel});if(!r.ok){$('accMsg').textContent=r.erro||'Não foi possível apagar.';return}CTA.sel=null;$('accPw').style.display='none';await accCarrega();$('accMsg').className='ok';$('accMsg').textContent='Conta apagada.'}catch(e){if(e.message!=='sessao')$('accMsg').textContent='Sem ligação ao servidor.'}
 };
 $('usrContas').onclick=()=>{$('usrOv').classList.remove('on');$('accPw').style.display='none';$('accFecha').onclick=()=>$('accOv').classList.remove('on');$('accOv').classList.add('on');accCarrega()};
@@ -1237,7 +1245,8 @@ $('usrPwP').onclick=async()=>{
   try{const r=await authPost({acao:'pwpropria',t:AUTH.s.t,atual:a,nova:n});
     if(r.erro==='sessao'){$('usrOv').classList.remove('on');sessaoExpirada();return}
     if(!r.ok){m.textContent=r.erro==='Ação desconhecida.'?'O servidor ainda não tem esta função (Auth.gs por atualizar).':(r.erro||'Não foi possível alterar.');return}
-    ['usrAtual','usrMinha','usrMinha2'].forEach(k=>$(k).value='');m.className='ok';m.textContent='Palavra-passe alterada. Use a nova na próxima entrada.'
+    if(r.t){AUTH.s.t=r.t;AUTH.s.exp=r.exp;try{localStorage.setItem('smpc_sessao',JSON.stringify(AUTH.s))}catch(e){}} // as outras sessões desta conta terminam; esta continua com um token novo
+    ['usrAtual','usrMinha','usrMinha2'].forEach(k=>$(k).value='');m.className='ok';m.textContent='Palavra-passe alterada. As sessões noutros dispositivos foram terminadas.'
   }catch(e){m.textContent='Sem ligação ao servidor.'}finally{b.disabled=false}
 };
 document.addEventListener('keydown',e=>{if(e.key==='Escape')$('usrOv').classList.remove('on')});
@@ -1892,14 +1901,14 @@ async function brPublica(){
   if(!brTok()){brMsg('Falta configurar a ligação ao GitHub.','err');$('brCfg').open=true;return}
   const titulo=$('brTit2').value.trim(),texto=$('brTxt').value.trim(),nivel=$('brNivel').value,h=+$('brVal').value;
   if(!titulo){brMsg('Escreva o título do aviso.','err');return}
-  if(!confirm('Publicar este aviso na aplicação '+MUN.app.nome+'?\n\n'+titulo+'\n\nFicará visível ao público.'))return;
+  if(!await pergunta('Publicar este aviso na aplicação '+MUN.app.nome+'?\n\n'+titulo+'\n\nFicará visível ao público.'))return;
   const novo={nivel,titulo,texto};if(h>0)novo.validoAte=addH(localNaive(new Date()),h)+':00';
   const ok=await brOperacao(l=>{l.unshift(novo)},'Aviso: '+titulo.slice(0,60),'Aviso publicado.');
   if(ok){$('brTit2').value='';$('brTxt').value=''}
 }
 async function brRemove(i){
   const a=BR.avisos[i];if(!a)return;
-  if(!confirm('Remover o aviso "'+a.titulo+'" da aplicação?'))return;
+  if(!await pergunta('Remover o aviso "'+a.titulo+'" da aplicação?'))return;
   await brOperacao(l=>{const k=l.findIndex(x=>x.titulo===a.titulo&&(x.texto||'')===(a.texto||'')&&(x.validoAte||'')===(a.validoAte||''));if(k>=0)l.splice(k,1)},'Remover aviso: '+String(a.titulo).slice(0,60),'Aviso removido.');
 }
 async function brLimpa(){
@@ -2245,7 +2254,7 @@ async function carregarAgua(){
     if(!d){
       const bb=S.limite?bboxG(S.limite.geometry||S.limite):[-8.55,41.45,-8.30,41.65];
       const q=`[out:json][timeout:60];way["waterway"~"^(river|stream|canal)$"](${bb[1]},${bb[0]},${bb[3]},${bb[2]});out geom tags;`;
-      const espelhos=['https://maps.mail.ru/osm/tools/overpass/api/interpreter','https://overpass-api.de/api/interpreter','https://overpass.private.coffee/api/interpreter','https://overpass.kumi.systems/api/interpreter'];
+      const espelhos=['https://overpass-api.de/api/interpreter','https://overpass.private.coffee/api/interpreter','https://overpass.kumi.systems/api/interpreter'];
       for(let volta=0;volta<2&&!d;volta++){
         for(const url of espelhos){
           const c=new AbortController();const to=setTimeout(()=>c.abort(),30000);
@@ -2689,7 +2698,7 @@ async function gjCarrega(){
   try{const j=await authPost({acao:'gelo_rascunhos',t:AUTH.s.t,todos:$('gjTodos').checked});
     if(!j.ok){$('gjLista').innerHTML=`<div class="vazio">${esc(j.erro||'Erro.')}</div>`;return}
     GJ.R=(j.rascunhos||[]).map(r=>Object.assign(r,{cc:j.cc||''}));GJ.noite=j.noite;GJ.cc=j.cc||'';
-    $('gjNoite').textContent='Previsão para a '+j.noite;
+    $('gjNoite').textContent='Previsão para a '+j.noite+(j.modo==='teste'?' · MODO DE TESTE: o envio vai só para '+(j.cc||'o endereço de teste'):j.modo==='desativado'?' · ENVIO DESATIVADO no servidor (GELO_ENVIO)':'')+(j.ipmaFalha?' · ATENÇÃO: avisos do IPMA indisponíveis; confirme em www.ipma.pt':'');
     $('gjJuntas').innerHTML=[...new Map((j.juntas||[]).map(x=>[x.email,x])).values()].map(x=>`<option value="${esc(x.email)}">${esc(x.freguesia)}</option>`).join('');
     gjFicha(GJ.R.length?0:-1)
   }catch(e){$('gjLista').innerHTML='<div class="vazio">Sem ligação ao servidor.</div>'}}
@@ -2710,7 +2719,7 @@ $('gjEnvia').onclick=async()=>{
   gjGuarda();const r=GJ.R[GJ.sel]||{para:$('gjPara').value,cc:$('gjCc').value,assunto:$('gjAss').value,corpo:$('gjTxt').value};
   const para=(r.para||'').trim();if(!para){$('gjMsg').textContent='Falta o destinatário.';return}
   if(!(r.assunto||'').trim()||!(r.corpo||'').trim()){$('gjMsg').textContent='Faltam o assunto ou o texto.';return}
-  if(!confirm(`Enviar este email a ${para}${r.cc?' (cc '+r.cc+')':''}?`))return;
+  if(!await pergunta(`Enviar este email a ${para}${r.cc?' (cc '+r.cc+')':''}?`))return;
   $('gjMsg').textContent='A enviar…';$('gjEnvia').disabled=true;
   try{const j=await authPost({acao:'gelo_enviar',t:AUTH.s.t,m:{para,cc:r.cc,assunto:r.assunto,corpo:r.corpo,noite:GJ.noite,nomes:r.nomes||[]}});
     if(!j.ok){$('gjMsg').textContent=j.erro||'Erro.';return}
@@ -2730,7 +2739,7 @@ let geSel=null;
 function geLista(){
   $('geLista').innerHTML=GE.pts.length?GE.pts.map(p=>`<div class="geI${p.id===geSel?' sel':''}${p.ativo===false?' off':''}" data-id="${esc(p.id)}"><b>${esc(p.nome)}</b><small>${esc(p.freguesia||'')}${p.junta_email?' · '+esc(p.junta_email):' · sem email da Junta'}${p.ativo===false?' · inativo':''}</small></div>`).join(''):'<div class="vazio">Sem pontos.</div>';
   $('geLista').querySelectorAll('.geI').forEach(e=>e.onclick=()=>geFicha(e.dataset.id));
-  $('geModo').textContent=GE.srv?(GE.modo==='real'?'Envio de emails: ativo.':'Envio de emails em modo de teste: os avisos vão só para o CorMPC (propriedade GELO_CC), com a indicação de a quem seriam enviados.'):'Servidor sem o registo dos pontos (falta instalar o Gelo.gs): mostra-se a lista inicial.';
+  $('geModo').textContent=GE.srv?(GE.modo==='real'?'Envio de emails: ativo.':GE.modo==='teste'?'Envio de emails em modo de teste: os avisos vão só para o CorMPC (propriedade GELO_CC), com a indicação de a quem seriam enviados.':'Envio de emails desativado: falta a propriedade GELO_ENVIO no servidor ("real" ou "teste"). Nenhum aviso é enviado.'):'Servidor sem o registo dos pontos (falta instalar o Gelo.gs): mostra-se a lista inicial.';
 }
 function geFicha(id){
   geSel=id||null;const p=GE.pts.find(x=>x.id===id)||{};
@@ -2757,8 +2766,9 @@ $('geGrava').onclick=async()=>{
   try{const j=await authPost({acao:'gelo_gravar',t:AUTH.s.t,r});if(!j.ok){$('geMsg').textContent=j.erro||'Erro.';return}
     geSel=j.id;await geloLista();geFicha(geSel);$('geMsg').textContent='Gravado.';geloCarregar()}catch(e){$('geMsg').textContent='Sem ligação ao servidor.'}};
 $('geApaga').onclick=async()=>{
-  if(!geSel||!confirm('Apagar este ponto de gelo?'))return;
-  try{const j=await authPost({acao:'gelo_apagar',t:AUTH.s.t,id:geSel});if(!j.ok){$('geMsg').textContent=j.erro||'Erro.';return}
+  const pt=(GE.pontos||[]).find(x=>x.id===geSel);if(!geSel)return;
+  const q=await pergunta(`Apagar o ponto de gelo «${pt?pt.nome:geSel}»${pt&&pt.freguesia?' ('+pt.freguesia+')':''}? Deixa de contar para os avisos. Fica guardado no histórico, com o seu nome e a data.`,{sim:'Apagar',motivo:true,perigo:true});if(!q)return;
+  try{const j=await authPost({acao:'gelo_apagar',t:AUTH.s.t,id:geSel,motivo:q.motivo});if(!j.ok){$('geMsg').textContent=j.erro||'Erro.';return}
     geSel=null;await geloLista();geFicha(null);geloCarregar()}catch(e){$('geMsg').textContent='Sem ligação ao servidor.'}};
 $('geTesta').onclick=async()=>{
   const o=$('geTesteOut');o.hidden=false;o.textContent='A avaliar…';
@@ -3659,7 +3669,7 @@ async function siGrava(){const r={id:SI.sel||'',titulo:$('siTitulo').value,tipo:
   responsavel:$('siResp').value,local:$('siLocal').value,freguesia:$('siFreg').value,raio:$('siRaio').value,lat:$('siLat').value,lon:$('siLon').value,descricao:$('siDesc').value,medidas:$('siMed').value};
   if(SI.sel&&$('siCrit').style.display!=='none')r.criterios=JSON.stringify(siCritLer()); // o botão Gravar da ficha também grava os avisos
   $('siMsg').textContent='A gravar…';try{const j=await authPost({acao:'si_gravar',t:AUTH.s.t,r});if(!j||!j.ok)throw new Error((j&&j.erro)||'sem resposta');SI.sel=j.id;await siCarregar();$('siMsg').textContent='Gravado.'}catch(e){$('siMsg').textContent='Não gravou: '+e.message}}
-async function siApaga(){const s=SI.L.find(x=>x.id===SI.sel);if(!s||!confirm(`Apagar a situação "${s.titulo}", com as ações, o diário e os anexos? Não se pode desfazer.`))return;
+async function siApaga(){const s=SI.L.find(x=>x.id===SI.sel);if(!s||!await pergunta(`Apagar a situação "${s.titulo}", com as ações, o diário e os anexos? Não se pode desfazer.`))return;
   try{const j=await authPost({acao:'si_apagar',t:AUTH.s.t,id:s.id});if(!j||!j.ok)throw new Error((j&&j.erro)||'sem resposta');SI.sel=null;await siCarregar()}catch(e){$('siMsg').textContent='Não apagou: '+e.message}}
 function siDireita(s){$('siDirVazio').style.display=s?'none':'';$('siDirConteudo').style.display=s?'grid':'none';siCritDesenha(s);$('siPar').style.display=SI.edita&&s?'':'none';if(SI.parDe!==(s&&s.id)){SI.parDe=s&&s.id;$('siPaRes').style.display='none';$('siPaMsg').textContent='';$('siPaProp').value=''}if(!s)return;const h=siHoje(),ed=SI.edita;
   $('siDirTit').textContent=s.titulo;
@@ -3675,9 +3685,9 @@ async function siPost(o,msgEl){try{const j=await authPost(Object.assign({t:AUTH.
 async function siAcGrava(){if(!SI.sel)return;const d=$('siAcDesc').value.trim();if(!d){$('siAcDesc').focus();return}
   if(await siPost({acao:'si_acao',r:{sit:SI.sel,descricao:d,responsavel:$('siAcResp').value,prazo:$('siAcPrazo').value,estado:$('siAcEst').value}})){$('siAcDesc').value='';$('siAcResp').value='';$('siAcPrazo').value=''}}
 function siAcAltera(id,estado){const a=SI.A.find(x=>x.id===id);if(a)siPost({acao:'si_acao',r:Object.assign({},a,{estado})})}
-function siAcApaga(id){if(confirm('Apagar esta ação?'))siPost({acao:'si_acao_apagar',id})}
+async function siAcApaga(id){if(await pergunta('Apagar esta ação?'))siPost({acao:'si_acao_apagar',id})}
 async function siDiGrava(){if(!SI.sel)return;const t=$('siDiTxt').value.trim();if(!t)return;if(await siPost({acao:'si_diario',r:{sit:SI.sel,texto:t}}))$('siDiTxt').value=''}
-function siDiApaga(id){if(confirm('Apagar este registo do diário?'))siPost({acao:'si_diario_apagar',id})}
+async function siDiApaga(id){if(await pergunta('Apagar este registo do diário?'))siPost({acao:'si_diario_apagar',id})}
 // anexos: ficheiros até 20 MB, guardados na pasta reservada do Drive; dos emails .eml lê-se o assunto, o remetente e a data
 function siEml(txt){const cab=txt.split(/\r?\n\r?\n/)[0].replace(/\r?\n[ \t]+/g,' '),g=k=>{const m=cab.match(new RegExp('^'+k+':\\s*(.*)$','im'));return m?m[1].trim():''};
   const dec=v=>v.replace(/=\?([^?]+)\?([BbQq])\?([^?]*)\?=/g,(_,cs,e,t)=>{try{const b=e.toUpperCase()==='B'?Uint8Array.from(atob(t),c=>c.charCodeAt(0)):Uint8Array.from(t.replace(/_/g,' ').replace(/=([0-9A-F]{2})/gi,(m,h)=>String.fromCharCode(parseInt(h,16))),c=>c.charCodeAt(0));return new TextDecoder(cs).decode(b)}catch(x){return t}});
@@ -3719,7 +3729,7 @@ async function siAnAbre(id){const x=SI.X.find(a=>a.id===id);if(!x)return;$('siAn
   try{const j=await authPost({acao:'si_anexo',t:AUTH.s.t,id});if(!j||!j.ok)throw new Error((j&&j.erro)||'sem resposta');
     const bin=atob(j.b64),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);const url=URL.createObjectURL(new Blob([u],{type:j.mime||'application/octet-stream'}));
     if(/pdf|image\//.test(j.mime||''))window.open(url,'_blank');else descarrega(url,j.nome||x.nome);$('siAnMsg').textContent='';setTimeout(()=>URL.revokeObjectURL(url),120000)}catch(e){$('siAnMsg').textContent='Não abriu: '+e.message}}
-function siAnApaga(id){const x=SI.X.find(a=>a.id===id);if(x&&confirm(`Apagar o anexo "${x.nome}"? O ficheiro vai para o lixo do Drive.`))siPost({acao:'si_anexo_apagar',id},'siAnMsg')}
+async function siAnApaga(id){const x=SI.X.find(a=>a.id===id);if(x&&await pergunta(`Apagar o anexo "${x.nome}"? O ficheiro vai para o lixo do Drive.`))siPost({acao:'si_anexo_apagar',id},'siAnMsg')}
 // ---- avisos meteorológicos por situação (avaliados no Apps Script de hora a hora; só CorMPC e SMPC)
 const SI_CRIT_DEF={ativo:true,pos:48,niveis:[
   {nome:'Vigilância',c6:8,c24:25,ant7:null,aviso:'amarelo',medidas:'Reforçar a vigilância. Inspeção visual ao local depois da chuva. Confirmar a sinalização e as restrições de acesso.'},
@@ -4182,7 +4192,7 @@ async function pgGrava(){const r={id:PGM.ed,data:$('pgData').value,hora_ini:$('p
   $('pgMsg').textContent='A gravar…';const j=await authPost({acao:'pg_gravar',t:AUTH.s.t,r});
   if(!j||!j.ok){$('pgMsg').textContent='Não gravou: '+((j&&j.erro)||'sem resposta');return}
   $('pgMsg').textContent='Gravado.';const d=r.data;pgLimpa();$('pgData').value=d;const w=new Date(d+'T12:00:00');w.setDate(w.getDate()-(w.getDay()+6)%7);PGM.seg=w.toISOString().slice(0,10);pgCarrega()}
-async function pgApaga(){if(!PGM.ed||!confirm('Apagar esta atividade da programação?'))return;const j=await authPost({acao:'pg_apagar',t:AUTH.s.t,id:PGM.ed});
+async function pgApaga(){if(!PGM.ed||!await pergunta('Apagar esta atividade da programação?'))return;const j=await authPost({acao:'pg_apagar',t:AUTH.s.t,id:PGM.ed});
   if(!j||!j.ok){$('pgMsg').textContent='Não apagou: '+((j&&j.erro)||'sem resposta');return}pgLimpa();pgCarrega()}
 // texto da programação para o relatório VP
 const pgLinhaVp=x=>`${rpDiaNome({dia:x.data},1)}${x.hora_ini?' '+x.hora_ini:''}: ${x.atividade}${x.local||x.freguesia?' · '+[x.local,x.freguesia].filter(Boolean).join(', '):''}${x.equipa?' · '+x.equipa:''}${x.viatura?' ('+x.viatura+')':''}${x.estado&&x.estado!=='Programada'?' ['+x.estado.toLowerCase()+']':''}`;
@@ -4314,7 +4324,7 @@ function bfMedDesenha(){const L=BFP.L||{resp:BF_PART,estMd:['Em aberto','Em curs
       if(!r.descricao.trim()){$('bfMsg').textContent='Escreva a medida.';return}const j=await authPost({acao:'md_gravar',t:AUTH.s.t,seg:BFP.seg,r});
       if(!j||!j.ok){$('bfMsg').textContent='Não gravou: '+((j&&j.erro)||'sem resposta');return}
       const i=BFP.M.findIndex(x=>x.id===j.id);const o=Object.assign(i>=0?BFP.M[i]:{seg:BFP.seg},r,{id:j.id});if(i>=0)BFP.M[i]=o;else BFP.M.push(o);$('bfMsg').textContent='Medida gravada.';bfMedDesenha();bfGerar()};
-    e.querySelector('.x').onclick=async()=>{if(!e.dataset.id||!confirm('Apagar esta medida?'))return;const j=await authPost({acao:'md_apagar',t:AUTH.s.t,id:e.dataset.id});if(j&&j.ok){BFP.M=BFP.M.filter(x=>x.id!==e.dataset.id);bfMedDesenha();bfGerar()}}}))}
+    e.querySelector('.x').onclick=async()=>{if(!e.dataset.id||!await pergunta('Apagar esta medida?'))return;const j=await authPost({acao:'md_apagar',t:AUTH.s.t,id:e.dataset.id});if(j&&j.ok){BFP.M=BFP.M.filter(x=>x.id!==e.dataset.id);bfMedDesenha();bfGerar()}}}))}
 function bfNecDesenha(){const L=BFP.L||{tiposNc:['Pessoal','Viaturas','Equipamentos','EPI','Instalações','Formação','Outra'],prio:['Alta','Média','Baixa'],estNc:['Identificada','Pedida','Resolvida','Sem resposta'],resp:BF_PART};
   const lin=(n,novo)=>`<div class="bfRow bfNc" data-id="${novo?'':esc(n.id)}"><input class="d" value="${esc(n.descricao||'')}" placeholder="${novo?'Nova necessidade…':''}"><select class="t">${bfOpt(L.tiposNc,n.tipo||'Equipamentos')}</select><select class="u"><option value="">Unidade</option>${bfOpt(L.resp,n.unidade)}</select><select class="p">${bfOpt(L.prio,n.prioridade||'Média')}</select><select class="e">${bfOpt(L.estNc,n.estado||'Identificada')}</select><button class="g" title="Gravar">✔</button><button class="x sec" title="Apagar" ${novo?'disabled':''}>✕</button></div>`;
   $('bfNec').innerHTML=BFP.N.map(n=>(n.seg<BFP.seg?`<div class="rn" style="margin:2px 0 0">Desde ${rpDM(n.seg)}:</div>`:'')+lin(n)).join('')+lin({},true);
@@ -4323,7 +4333,7 @@ function bfNecDesenha(){const L=BFP.L||{tiposNc:['Pessoal','Viaturas','Equipamen
       if(!r.descricao.trim()){$('bfMsg').textContent='Descreva a necessidade.';return}const j=await authPost({acao:'nc_gravar',t:AUTH.s.t,seg:BFP.seg,r});
       if(!j||!j.ok){$('bfMsg').textContent='Não gravou: '+((j&&j.erro)||'sem resposta');return}
       const i=BFP.N.findIndex(x=>x.id===j.id);const o=Object.assign(i>=0?BFP.N[i]:{seg:BFP.seg},r,{id:j.id});if(i>=0)BFP.N[i]=o;else BFP.N.push(o);$('bfMsg').textContent='Necessidade gravada.';bfNecDesenha();bfGerar()};
-    e.querySelector('.x').onclick=async()=>{if(!e.dataset.id||!confirm('Apagar esta necessidade?'))return;const j=await authPost({acao:'nc_apagar',t:AUTH.s.t,id:e.dataset.id});if(j&&j.ok){BFP.N=BFP.N.filter(x=>x.id!==e.dataset.id);bfNecDesenha();bfGerar()}}})}
+    e.querySelector('.x').onclick=async()=>{if(!e.dataset.id||!await pergunta('Apagar esta necessidade?'))return;const j=await authPost({acao:'nc_apagar',t:AUTH.s.t,id:e.dataset.id});if(j&&j.ok){BFP.N=BFP.N.filter(x=>x.id!==e.dataset.id);bfNecDesenha();bfGerar()}}})}
 async function bfGrava(fechar){bfPartGuardaNomes();const notas={};BF_NOTAS.forEach(k=>notas[k]=$('bfN_'+k).value);
   const j=await authPost({acao:'bf_gravar',t:AUTH.s.t,seg:BFP.seg,participantes:bfPart(),notas,fechar:!!fechar});
   if(!j||!j.ok){$('bfMsg').textContent='Não gravou: '+((j&&j.erro)||'sem resposta');return false}
@@ -4596,7 +4606,7 @@ $('siEsc').onclick=()=>$('siFich').click();$('siFich').onchange=()=>siAnCarrega(
 $('chkSi').onchange=()=>{try{if(!gSi)siMapaPrincipal();$('chkSi').checked?gSi.addTo(mapa):mapa.removeLayer(gSi)}catch(e){}};
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('siOv').classList.contains('on'))$('siOv').classList.remove('on')});
 $('btnBf').onclick=bfAbrir;$('bfFecha').onclick=()=>$('bfOv').classList.remove('on');$('bfCarrega').onclick=bfCarregar;
-$('bfGrava').onclick=()=>bfGrava(false);$('bfFechar').onclick=()=>{if(confirm('Fechar o briefing e atribuir-lhe o número seguinte?'))bfGrava(true)};$('bfPrev').onclick=bfGerar;$('bfApresenta').onclick=bfApresenta;
+$('bfGrava').onclick=()=>bfGrava(false);$('bfFechar').onclick=async()=>{if(await pergunta('Fechar o briefing e atribuir-lhe o número seguinte?'))bfGrava(true)};$('bfPrev').onclick=bfGerar;$('bfApresenta').onclick=bfApresenta;
 $('bfAbrePlan').onclick=()=>{PGM.seg=BFP.seg;pgAbrir()};$('bfPdfBtn').onclick=()=>{bfGerar();if(BFP.pdf)descarrega(BFP.url,bfNome())};
 $('bfEml').onclick=async()=>{bfGerar();if(!BFP.pdf)return;const eml=relEmlTexto($('bfAssunto').value,$('bfCorpo').value,await blobB64(BFP.pdf),bfNome());descarrega(URL.createObjectURL(new Blob([eml],{type:'message/rfc822'})),bfNome().replace(/\.pdf$/,'.eml'));$('bfMsg').textContent='Rascunho descarregado: abra o .eml, junte os destinatários e envie.'};
 $('bfPartMais').onclick=bfPartMais;['input','change'].forEach(ev=>$('bfPart').addEventListener(ev,()=>{BFP.ed=true;clearTimeout(BFP.t);BFP.t=setTimeout(()=>{if(BFP.ed)bfGrava(false)},4000)}));
