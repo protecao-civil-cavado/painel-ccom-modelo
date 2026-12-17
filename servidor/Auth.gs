@@ -22,6 +22,9 @@
  * AUTH_UTILIZADORES); 3) Implementar > Gerir implementações > editar > Nova versão.
  * Para terminar todas as sessões de imediato: correr "terminarTodasAsSessoes".
  * Sessões de 24 horas. Mudar ou repor a palavra-passe, ou mudar o perfil e as permissões de uma conta, termina as sessões dela.
+ * PRIMEIRA ENTRADA: quem recebe uma palavra-passe gerada (conta nova ou reposta) é obrigado a escolher a sua antes de
+ * ver seja o que for. Enquanto não a muda, o servidor recusa todos os outros pedidos dessa conta (campo "mudar").
+ * Para o exigir também a contas já criadas em que ninguém entrou: correr "obrigarMudancaNaPrimeiraEntrada".
  * Palavras-passe guardadas com PBKDF2-HMAC-SHA256 (2000 iterações) e sal próprio; as contas antigas passam ao novo formato
  * na primeira entrada, sem ser preciso repor nada.
  */
@@ -114,8 +117,11 @@ function authTokenPara_(id) {
   const sig = Utilities.base64EncodeWebSafe(Utilities.computeHmacSha256Signature(payload, authSegredo_()));
   return { t: payload + '.' + sig, exp: exp };
 }
-/** Devolve a sessão do token, ou null. id = PERFIL (é o que os outros ficheiros verificam); utilizador = conta. */
-function authDeToken_(t) {
+/** Sessão para usar os dados: null se não for válida ou se a pessoa ainda tiver de escolher a sua palavra-passe.
+ *  id = PERFIL (é o que os outros ficheiros verificam); utilizador = conta. */
+function authDeToken_(t) { const a = authSessao_(t); return a && !a.mudar ? a : null; }
+/** Sessão do token, mesmo com a palavra-passe por mudar. Usar só em "sessao" e "pwpropria". */
+function authSessao_(t) {
   try {
     if (!t) return null;
     const p = String(t).split('.');
@@ -126,7 +132,7 @@ function authDeToken_(t) {
     const conta = dec[0], exp = Number(dec[1]), c = authConta_(conta);
     if (!c || !(exp > Date.now())) return null;
     if ((dec[2] || '0') !== authGeracao_(conta)) return null; // palavra-passe ou perfil mudaram depois de a sessão começar
-    return { id: c.perfil, utilizador: conta, nome: c.nome, admin: c.admin, rel: c.rel, exp: exp };
+    return { id: c.perfil, utilizador: conta, nome: c.nome, admin: c.admin, rel: c.rel, mudar: !!c.mudar, exp: exp };
   } catch (e) { return null; }
 }
 /** Nome de quem fez a alteração, para gravar nos registos (criado_por, alterado_por, autor). */
@@ -171,7 +177,7 @@ function authConta_(id) {
   authMigrar_();
   const c = authLerConta_(id);
   if (!c || !c.ativo || !AUTH_PERFIS[c.perfil]) return null;
-  return { perfil: c.perfil, nome: c.nome || id, admin: !!c.admin, rel: !!c.relatorios };
+  return { perfil: c.perfil, nome: c.nome || id, admin: !!c.admin, rel: !!c.relatorios, mudar: !!c.mudar };
 }
 function authTem_(id, modulo) {
   const p = AUTH_PERFIS[id];
@@ -179,6 +185,7 @@ function authTem_(id, modulo) {
 }
 function authResposta_(conta, tk) {
   const c = authConta_(conta), p = AUTH_PERFIS[c.perfil];
+  if (c.mudar) return { ok: true, t: tk.t, exp: tk.exp, id: c.perfil, utilizador: conta, nome: c.nome, ver: [], editar: [], admin: false, rel: false, arranque: false, mudar: true };
   return { ok: true, t: tk.t, exp: tk.exp, id: c.perfil, utilizador: conta, nome: c.nome, ver: p.ver, editar: p.editar, admin: c.admin, rel: !!c.rel, arranque: !!c.arranque };
 }
 
@@ -208,7 +215,7 @@ function authContasPost_(o, a) {
   const perfis = Object.keys(AUTH_PERFIS).map(function (k) { return { id: k, nome: AUTH_ENTIDADES[k] || k }; });
   if (o.acao === 'contas_lista') {
     return { ok: true, perfis: perfis, eu: a.utilizador, arranque: a.utilizador === 'CORMPC',
-      contas: authTodasContas_().map(function (c) { return { id: c.id, nome: c.nome, perfil: c.perfil, admin: !!c.admin, relatorios: !!c.relatorios, ativo: !!c.ativo, criado: c.criado || '', ultimo: c.ultimo || '', tem_pw: !!authProp_('AUTH_H_' + c.id) }; }) };
+      contas: authTodasContas_().map(function (c) { return { id: c.id, nome: c.nome, perfil: c.perfil, admin: !!c.admin, relatorios: !!c.relatorios, ativo: !!c.ativo, criado: c.criado || '', ultimo: c.ultimo || '', tem_pw: !!authProp_('AUTH_H_' + c.id), mudar: !!c.mudar }; }) };
   }
   const id = String(o.id || '').trim().toUpperCase();
   if (!AUTH_ID_RE.test(id) || id.length < 3 || id.length > 40) return { ok: false, erro: 'Utilizador inválido: use letras sem acentos, números e pontos (ex.: JOAO.SILVA).' };
@@ -225,6 +232,7 @@ function authContasPost_(o, a) {
     const c = atual || { criado: new Date().toISOString(), por: a.utilizador };
     const mudouAcesso = !!atual && (atual.perfil !== perfil || !!atual.admin !== admin || !!atual.relatorios !== relatorios || !!atual.ativo !== ativo);
     c.nome = nome; c.perfil = perfil; c.admin = admin; c.relatorios = relatorios; c.ativo = ativo; c.alterado = new Date().toISOString(); c.alterado_por = a.utilizador;
+    if (o.novo) c.mudar = true; // a palavra-passe gerada só serve para a primeira entrada
     authGravarConta_(id, c);
     const r = { ok: true, id: id };
     if (o.novo) { r.pw = authGerar_(); authPw_(id, r.pw); }
@@ -234,6 +242,7 @@ function authContasPost_(o, a) {
   if (o.acao === 'contas_repor') {
     if (!atual) return { ok: false, erro: 'Conta desconhecida.' };
     const pw = authGerar_(); authPw_(id, pw);
+    atual.mudar = true; authGravarConta_(id, atual);
     return { ok: true, id: id, pw: pw };
   }
   if (o.acao === 'contas_apagar') {
@@ -250,7 +259,7 @@ function authContasPost_(o, a) {
 function authPost_(o) {
   if (o.acao === 'login') return authJson_(authLogin_(o));
   if (o.acao === 'sessao') {
-    const a = authDeToken_(o.t);
+    const a = authSessao_(o.t);
     return authJson_(a ? authResposta_(a.utilizador, { t: o.t, exp: a.exp }) : { ok: false, erro: 'sessao' });
   }
   if (String(o.acao || '').indexOf('contas_') === 0) {
@@ -261,7 +270,7 @@ function authPost_(o) {
   }
   if (o.acao === 'pwpropria') {
     // Cada conta muda a sua própria palavra-passe, confirmando a atual.
-    const a = authDeToken_(o.t);
+    const a = authSessao_(o.t);
     if (!a) return authJson_({ ok: false, erro: 'sessao' });
     const id = a.utilizador, nova = String(o.nova || ''), atual = String(o.atual || '');
     const cache = CacheService.getScriptCache(), chave = 'auth_f_' + id;
@@ -275,6 +284,8 @@ function authPost_(o) {
     if (nova.length < AUTH.PW_MIN) return authJson_({ ok: false, erro: 'A palavra-passe deve ter pelo menos ' + AUTH.PW_MIN + ' caracteres.' });
     if (nova === atual) return authJson_({ ok: false, erro: 'A nova palavra-passe tem de ser diferente da atual.' });
     cache.remove(chave);
+    const conta = authLerConta_(id);
+    if (conta) { delete conta.mudar; conta.pw_mudada = new Date().toISOString(); authGravarConta_(id, conta); }
     authPw_(id, nova); // termina as outras sessões desta conta; esta recebe um token novo
     return authJson_(authResposta_(id, authTokenPara_(id)));
   }
@@ -311,9 +322,17 @@ function inicializarAcessos() {
 function repor(id) {
   id = String(id || '').toUpperCase();
   if (!authLerConta_(id) && id !== 'CORMPC') throw new Error('Conta desconhecida: ' + id);
-  const pw = authGerar_();
+  const pw = authGerar_(), c = authLerConta_(id);
   authPw_(id, pw);
+  if (c) { c.mudar = true; authGravarConta_(id, c); }
   Logger.log(id + ': ' + pw);
+}
+/** Executar uma vez, se já houver contas criadas antes desta versão: obriga a mudar a palavra-passe nas contas em que
+ *  ninguém entrou ainda. As que já estão a ser usadas não mudam. */
+function obrigarMudancaNaPrimeiraEntrada() {
+  const L = authTodasContas_().filter(function (c) { return !c.ultimo && !c.mudar && authProp_('AUTH_H_' + c.id); });
+  L.forEach(function (c) { const id = c.id; delete c.id; c.mudar = true; authGravarConta_(id, c); c.id = id; });
+  Logger.log(L.length ? 'Têm de mudar a palavra-passe na primeira entrada:\n' + L.map(function (c) { return c.id; }).join('\n') : 'Não há contas por estrear.');
 }
 /** Recuperação: reabre a conta CORMPC com palavra-passe nova (escrita no registo). Fechar depois com fecharContaCorMPC. */
 function abrirContaCorMPC() {

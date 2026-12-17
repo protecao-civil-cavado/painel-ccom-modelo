@@ -115,7 +115,7 @@ Cada pessoa entra com a sua conta (ex.: `JOANA.SILVA`). As contas não são por 
 1. Abra o endereço do painel e entre com o utilizador **CORMPC** e a palavra-passe do registo. É uma conta de arranque, só para criar a primeira conta pessoal.
 2. Carregue no seu nome, no cabeçalho, e depois em **👥 Gerir contas**.
 3. Crie a sua conta pessoal, com o perfil CORMPC e **Administrador** assinalado. A palavra-passe aparece uma única vez: copie-a. A partir deste momento, a conta CORMPC deixa de entrar.
-4. Entre com a sua conta e crie as restantes: uma por pessoa, com o perfil adequado. Para muitas pessoas de uma vez, use **📥 Importar de Excel**, com as colunas Nome, Utilizador (opcional) e Perfil, e se quiser uma coluna Relatórios (Sim/Não); no fim, o painel descarrega o mesmo Excel com as palavras-passe geradas, que é a única cópia delas. Entregue a cada pessoa a sua palavra-passe. Cada um muda-a depois em **Alterar a minha palavra-passe**.
+4. Entre com a sua conta e crie as restantes: uma por pessoa, com o perfil adequado. Para muitas pessoas de uma vez, use **📥 Importar de Excel**, com as colunas Nome, Utilizador (opcional) e Perfil, e se quiser uma coluna Relatórios (Sim/Não); no fim, o painel descarrega o mesmo Excel com as palavras-passe geradas, que é a única cópia delas. Entregue a cada pessoa a sua palavra-passe. Na primeira entrada, o painel obriga cada um a escolher outra; até lá, não vê nada. Não envie todas as palavras-passe na mesma mensagem: quem entrasse primeiro com a conta de um colega ficava com ela.
 
 Em cada conta pode assinalar **Acesso aos relatórios**. Só as contas com essa caixa assinalada veem o Relatório, o Período, o Relatório ao executivo e o Briefing semanal, seja qual for o perfil.
 
