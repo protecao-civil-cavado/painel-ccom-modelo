@@ -111,6 +111,7 @@ main{padding:8px 12px 14px;display:grid;gap:8px}
 .gest.aviso0>.btnRel{box-shadow:0 0 0 2px #fbbf24}
 #gestMenu{position:absolute;right:0;top:calc(100% + 5px);z-index:2000;display:grid;gap:5px;min-width:230px;background:#0f172a;border:1px solid var(--linha);border-radius:10px;padding:8px;box-shadow:0 10px 30px #000a}#gestMenu[hidden]{display:none}
 #gestMenu .btnRel{text-align:left;padding:9px 12px}
+#usrOv.obriga #usrFecha,#usrOv.obriga hr,#usrOv.obriga #usrProp h3{display:none}
 @media(max-width:1000px){.palco{grid-template-columns:minmax(0,1fr)}#temas{flex-direction:row;flex-wrap:wrap}#temas button{flex:1 1 140px}}
 .mapaInfo{min-height:14px}
 .card.mapaFull{position:fixed;inset:0;z-index:9500;border-radius:0;overflow:auto;max-width:none}
@@ -468,7 +469,7 @@ body.terreno #eqOv{background:#0f172a}body.terreno #eqBox{width:100vw;height:100
   <h3 id="usrTit">Sessão</h3><div id="usrInfo" style="font-size:12px;color:#94a3b8;margin-top:4px"></div>
   <button class="sec" id="usrSai" type="button">Terminar sessão</button>
   <div id="usrProp"><hr><h3 style="font-size:13px">Alterar a minha palavra-passe</h3>
-   <label for="usrAtual">Palavra-passe atual</label><input id="usrAtual" type="password" autocapitalize="none" autocorrect="off" spellcheck="false" autocomplete="current-password">
+   <label for="usrAtual" id="usrAtualL">Palavra-passe atual</label><input id="usrAtual" type="password" autocapitalize="none" autocorrect="off" spellcheck="false" autocomplete="current-password">
    <label for="usrMinha">Nova palavra-passe (mín. 10 caracteres)</label><input id="usrMinha" type="password" autocapitalize="none" autocorrect="off" spellcheck="false" autocomplete="new-password">
    <label for="usrMinha2">Repita a nova palavra-passe</label><input id="usrMinha2" type="password" autocapitalize="none" autocorrect="off" spellcheck="false" autocomplete="new-password">
    <button id="usrPwP" type="button">Alterar a minha palavra-passe</button></div>
@@ -1157,7 +1158,12 @@ const AUTH={s:null};
 try{AUTH.s=JSON.parse(localStorage.getItem('smpc_sessao')||'null');if(AUTH.s&&!(AUTH.s.exp>Date.now()))AUTH.s=null}catch(e){AUTH.s=null}
 function temAcesso(m){if((m==='ifprotec'&&MUN.modulos.ocorrencias===false)||(m==='equipas'&&MUN.modulos.equipas===false))return false;const s=AUTH.s;return !!(s&&((s.ver||[]).includes(m)||(s.editar||[]).includes(m)))}
 function podeEditar(m){const s=AUTH.s;return !!(s&&(s.editar||[]).includes(m))}
-function sessaoGuarda(r){AUTH.s={t:r.t,exp:r.exp,id:r.id,utilizador:r.utilizador||r.id,nome:r.nome,ver:r.ver||[],editar:r.editar||[],admin:!!r.admin,rel:!!r.rel,arranque:!!r.arranque};try{localStorage.setItem('smpc_sessao',JSON.stringify(AUTH.s))}catch(e){}}
+function sessaoGuarda(r){AUTH.s={t:r.t,exp:r.exp,id:r.id,utilizador:r.utilizador||r.id,nome:r.nome,ver:r.ver||[],editar:r.editar||[],admin:!!r.admin,rel:!!r.rel,arranque:!!r.arranque,mudar:!!r.mudar};try{localStorage.setItem('smpc_sessao',JSON.stringify(AUTH.s))}catch(e){}}
+/* Primeira entrada com uma palavra-passe gerada: só se avança depois de escolher a própria (o servidor também o exige). */
+let PWM=null;
+function pwObriga(atual){PWM={atual:atual||''};usrAbre();$('usrTit').textContent='Escolha a sua palavra-passe';$('usrInfo').textContent='A que recebeu só serve para a primeira entrada. Escolha outra, que só você conheça, com pelo menos 10 caracteres.';
+  $('usrOv').classList.add('obriga');$('usrAtualL').style.display=$('usrAtual').style.display=PWM.atual?'none':'';$('usrAtual').value=PWM.atual;$('usrAdm').style.display='none';$('usrPwP').textContent='Guardar e entrar';setTimeout(()=>$(PWM&&PWM.atual?'usrMinha':'usrAtual').focus(),50)}
+function pwLiberta(){PWM=null;$('usrOv').classList.remove('obriga','on');$('usrAtualL').style.display=$('usrAtual').style.display='';$('usrPwP').textContent='Alterar a minha palavra-passe'}
 function aplicarPerfil(){
   document.querySelectorAll('[data-mod]').forEach(el=>el.classList.toggle('semAcesso',!temAcesso(el.dataset.mod)));
   try{$('btnBR').classList.toggle('semAcesso',!(AUTH.s&&AUTH.s.admin))}catch(e){}
@@ -1182,19 +1188,20 @@ $('loginBox').onsubmit=async ev=>{
   try{
     const r=await authPost({acao:'login',u:$('lgU').value.trim(),p:$('lgP').value});
     if(!r.ok){$('lgMsg').textContent=r.erro||'Não foi possível entrar.';$('lgP').value='';return}
-    sessaoGuarda(r);$('lgP').value='';$('loginOv').classList.remove('on');aplicarPerfil();carregarIfp();barrCarregar();
+    const pw=$('lgP').value;sessaoGuarda(r);$('lgP').value='';if(r.mudar){$('loginOv').classList.remove('on');aplicarPerfil();pwObriga(pw);return}
+    $('loginOv').classList.remove('on');aplicarPerfil();carregarIfp();barrCarregar();
   }catch(e){$('lgMsg').textContent='Sem ligação ao servidor. Tente de novo.'}
   finally{b.disabled=false;b.textContent='Entrar'}
 };
 function usrAbre(){
-  if(!AUTH.s)return;const d=new Date(AUTH.s.exp),f=n=>String(n).padStart(2,'0');
+  if(!AUTH.s)return;if(PWM&&$('usrOv').classList.contains('obriga'))return;const d=new Date(AUTH.s.exp),f=n=>String(n).padStart(2,'0');
   $('usrTit').textContent='Sessão: '+AUTH.s.nome;
   $('usrInfo').textContent='Válida até '+f(d.getDate())+'/'+f(d.getMonth()+1)+' '+f(d.getHours())+':'+f(d.getMinutes())+'.';
   $('usrAdm').style.display=AUTH.s.admin?'block':'none';$('usrArr').style.display=AUTH.s.arranque?'block':'none';$('usrMsg').textContent='';$('usrMsg').className='';['usrAtual','usrMinha','usrMinha2'].forEach(k=>$(k).value='');
   $('usrOv').classList.add('on');
 }
 $('pilUser').onclick=usrAbre;$('pilUser').onkeydown=e=>{if(e.key==='Enter'||e.key===' ')usrAbre()};
-$('usrFecha').onclick=()=>$('usrOv').classList.remove('on');
+$('usrFecha').onclick=()=>{if(!PWM)$('usrOv').classList.remove('on')};
 $('usrSai').onclick=()=>{AUTH.s=null;try{localStorage.removeItem('smpc_sessao');localStorage.removeItem('smpc_contactos')}catch(e){}location.reload()};
 
 /* Confirmação dentro do painel (não depende das caixas do navegador, que podem estar bloqueadas). Devolve false ou {motivo}. */
@@ -1221,7 +1228,7 @@ async function accCarrega(){
 function accLista(){
   const f=$('accFiltro').value.trim().toLowerCase();
   const L=CTA.contas.filter(c=>!f||(c.nome+' '+c.id+' '+c.perfil).toLowerCase().includes(f));
-  document.querySelector('#accTab tbody').innerHTML=L.map(c=>`<tr data-id="${esc(c.id)}" class="${c.id===CTA.sel?'sel':''}${c.ativo?'':' off'}"><td>${esc(c.nome)}${c.admin?' <small>· admin</small>':''}${c.relatorios?' <small>· relatórios</small>':''}${c.ativo?'':' <small>· desativada</small>'}${c.tem_pw?'':' <small>· sem palavra-passe</small>'}</td><td>${esc(c.id)}</td><td>${esc(c.perfil)}</td><td><small>${accData(c.ultimo)}</small></td></tr>`).join('')||'<tr><td colspan="4" class="rn">Sem contas.</td></tr>';
+  document.querySelector('#accTab tbody').innerHTML=L.map(c=>`<tr data-id="${esc(c.id)}" class="${c.id===CTA.sel?'sel':''}${c.ativo?'':' off'}"><td>${esc(c.nome)}${c.admin?' <small>· admin</small>':''}${c.relatorios?' <small>· relatórios</small>':''}${c.ativo?'':' <small>· desativada</small>'}${c.tem_pw?'':' <small>· sem palavra-passe</small>'}${c.mudar?' <small>· palavra-passe por mudar</small>':''}</td><td>${esc(c.id)}</td><td>${esc(c.perfil)}</td><td><small>${accData(c.ultimo)}</small></td></tr>`).join('')||'<tr><td colspan="4" class="rn">Sem contas.</td></tr>';
   document.querySelectorAll('#accTab tbody tr[data-id]').forEach(tr=>tr.onclick=()=>{$('accPw').style.display='none';accFicha(tr.dataset.id)});
   const at=CTA.contas.filter(c=>c.ativo).length;$('accResumo').textContent=`${CTA.contas.length} conta(s), ${at} ativa(s).`;
 }
@@ -1234,7 +1241,7 @@ function accFicha(id){
   $('accApaga').style.display=c?'':'none';$('accRepor').style.display=c?'':'none';
   document.querySelectorAll('#accTab tbody tr').forEach(tr=>tr.classList.toggle('sel',tr.dataset.id===id));
 }
-function accMostraPw(id,pw){$('accPw').innerHTML=`Palavra-passe de <b>${esc(id)}</b>: <code>${esc(pw)}</code> <button class="sec" type="button" id="accCopia">Copiar</button><br><small>Só aparece agora. Entregue-a ao titular e peça-lhe que a mude depois de entrar.</small>`;$('accPw').style.display='block';
+function accMostraPw(id,pw){$('accPw').innerHTML=`Palavra-passe de <b>${esc(id)}</b>: <code>${esc(pw)}</code> <button class="sec" type="button" id="accCopia">Copiar</button><br><small>Só aparece agora. Entregue-a ao titular. Na primeira entrada, o painel obriga-o a escolher outra.</small>`;$('accPw').style.display='block';
   $('accCopia').onclick=()=>{try{navigator.clipboard.writeText(pw);$('accCopia').textContent='Copiada'}catch(e){}}}
 $('accNome').oninput=()=>{if(!CTA.sel&&!$('accId').dataset.manual)$('accId').value=accIdDe($('accNome').value)};
 $('accId').oninput=()=>{$('accId').dataset.manual='1';$('accId').value=$('accId').value.toUpperCase()};
@@ -1316,13 +1323,14 @@ $('usrPwP').onclick=async()=>{
   if(n!==$('usrMinha2').value){m.textContent='As duas palavras-passe novas não coincidem.';return}
   const b=$('usrPwP');b.disabled=true;
   try{const r=await authPost({acao:'pwpropria',t:AUTH.s.t,atual:a,nova:n});
-    if(r.erro==='sessao'){$('usrOv').classList.remove('on');sessaoExpirada();return}
+    if(r.erro==='sessao'){if(PWM)pwLiberta();$('usrOv').classList.remove('on');sessaoExpirada();return}
     if(!r.ok){m.textContent=r.erro==='Ação desconhecida.'?'O servidor ainda não tem esta função (Auth.gs por atualizar).':(r.erro||'Não foi possível alterar.');return}
+    if(PWM){pwLiberta();sessaoGuarda(r);['usrAtual','usrMinha','usrMinha2'].forEach(k=>$(k).value='');aplicarPerfil();carregarIfp();barrCarregar();return}
     if(r.t){AUTH.s.t=r.t;AUTH.s.exp=r.exp;try{localStorage.setItem('smpc_sessao',JSON.stringify(AUTH.s))}catch(e){}} // as outras sessões desta conta terminam; esta continua com um token novo
     ['usrAtual','usrMinha','usrMinha2'].forEach(k=>$(k).value='');m.className='ok';m.textContent='Palavra-passe alterada. As sessões noutros dispositivos foram terminadas.'
   }catch(e){m.textContent='Sem ligação ao servidor.'}finally{b.disabled=false}
 };
-document.addEventListener('keydown',e=>{if(e.key==='Escape')$('usrOv').classList.remove('on')});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!PWM)$('usrOv').classList.remove('on')});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('bfApr').classList.contains('on')){if($('pgOv').classList.contains('on')){pgFechar();return}$('vpOv').classList.remove('on');$('bfOv').classList.remove('on')}});
 
 /* ============ Equipas do SMPC no terreno (conta EQUIPAS) ============
@@ -2000,7 +2008,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape')$('brOv').classList.
 (function arranque(){
   if(!AUTH.s){document.querySelectorAll('[data-mod]').forEach(el=>el.classList.add('semAcesso'));loginMostra();return}
   aplicarPerfil(); // sessão guardada: mostra já, e confirma no servidor (as permissões podem ter mudado)
-  authPost({acao:'sessao',t:AUTH.s.t}).then(r=>{if(r.ok){sessaoGuarda(r);aplicarPerfil();carregarIfp();barrCarregar()}else if(r.erro==='sessao')sessaoExpirada()}).catch(()=>{});
+  authPost({acao:'sessao',t:AUTH.s.t}).then(r=>{if(r.ok&&r.mudar){sessaoGuarda(r);aplicarPerfil();pwObriga('')}else if(r.ok){sessaoGuarda(r);aplicarPerfil();carregarIfp();barrCarregar()}else if(r.erro==='sessao')sessaoExpirada()}).catch(()=>{});
 })();
 function relogioPainel(){const d=new Date(),f=o=>new Intl.DateTimeFormat('pt-PT',{timeZone:TZ,...o}).format(d);
   $('hhH').textContent=f({hour:'2-digit',hourCycle:'h23'});$('hhM').textContent=f({minute:'2-digit'}).padStart(2,'0');const sg=f({second:'2-digit'}).padStart(2,'0');$('hhS').textContent=sg;$('hhC').classList.toggle('off',+sg%2===1);
