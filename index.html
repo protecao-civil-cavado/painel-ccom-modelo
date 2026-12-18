@@ -2884,7 +2884,7 @@ function relDados(){
     let oc=null;if(S.ifpRes){const m={};(S.ifp||[]).forEach(o=>{const n=o.natureza||'Outras';m[n]=(m[n]||0)+1});oc={total:S.ifpRes.emCurso!=null?S.ifpRes.emCurso:(S.ifp||[]).length,por:Object.entries(m).sort((a,b)=>b[1]-a[1]).slice(0,6)}}
     return{agora,emitido:`${new Intl.DateTimeFormat('pt-PT',{timeZone:TZ,day:'2-digit',month:'2-digit',year:'numeric'}).format(agora)} às ${fmtHM(agora)}`,
       janela:`${dm(S.blocos[0].ini)} ${hh(S.blocos[0].ini)}h a ${dm(S.blocos[X.length-1].fim)} ${hh(S.blocos[X.length-1].fim)}h`,
-      nivAuto,blocos,periodos,av,freg,fregTodas,oc,anepc:anTem(S.anepc)?{est:S.anepc.est,disp:S.anepc.disp||null,orig:S.anepc.orig}:null,contr:(S.contr&&S.contr.usar)?{nome:S.contr.nome,emitida:S.contr.emitida,peso:S.contr.peso,div:S.contr.div,texto:S.contr.texto||''}:null,rio:(S.rio&&S.rio.daily&&S.rio.daily.time)?{t:S.rio.daily.time.slice(0,5),q:S.rio.daily.river_discharge.slice(0,5),mx:(S.rio.daily.river_discharge_max||[]).slice(0,5)}:null,total48:C.total48,max24:C.max24,rajMax48:Math.max(...X.slice(0,8).map(x=>x.raj90)),horas:X.length*CFG.BLOCO}
+      nivAuto,blocos,periodos,av,freg,fregTodas,oc,anepc:anTem(S.anepc)?{est:S.anepc.est,disp:S.anepc.disp||null,orig:S.anepc.orig,prox:anProxTxt(S.anepc),resumo:S.anepc.resumo||'',det:S.anepc.det||''}:null,contr:(S.contr&&S.contr.usar)?{nome:S.contr.nome,emitida:S.contr.emitida,peso:S.contr.peso,div:S.contr.div,texto:S.contr.texto||''}:null,rio:(S.rio&&S.rio.daily&&S.rio.daily.time)?{t:S.rio.daily.time.slice(0,5),q:S.rio.daily.river_discharge.slice(0,5),mx:(S.rio.daily.river_discharge_max||[]).slice(0,5)}:null,total48:C.total48,max24:C.max24,rajMax48:Math.max(...X.slice(0,8).map(x=>x.raj90)),horas:X.length*CFG.BLOCO}
   }finally{S.cen=cen0;S.hor=hor0}
 }
 function relResumo(d){
@@ -2966,7 +2966,7 @@ function relEmail(d,o){
   const n=relNivel(d,o),h=+fmtHM(d.agora).slice(0,2),sd=h<13?'Bom dia':h<20?'Boa tarde':'Boa noite',L=[];
   L.push(sd+',','',`Segundo as previsões meteorológicas disponíveis (IPMA e modelos numéricos), com informação no relatório de apoio à decisão do SMPC (em anexo) com a previsão para o concelho ${MUN.de} ${NM} (emitido a ${d.emitido.replace(' às ',', às ')}):`,'');
   if(sx(o,'resumo')){L.push('Em resumo:');ft(o,'resumo',relResumo(d)).forEach(l=>L.push('• '+l));L.push('')}
-  if(d.anepc&&sx(o,'anepc')){L.push(`Estados de prontidão ANEPC: ${anTexto(d.anepc)}${d.anepc.orig?' · '+d.anepc.orig:''}.`,'')}
+  if(d.anepc&&sx(o,'anepc')){L.push(`Estados de prontidão ANEPC: ${anTexto(d.anepc)}${d.anepc.orig?' · '+d.anepc.orig:''}.`);if(d.anepc.prox)L.push(`EPE previsto: ${d.anepc.prox}.`);if(d.anepc.resumo)L.push(`Assunto do CTO: ${d.anepc.resumo}`);if(d.anepc.det)L.push('Determinações:',d.anepc.det);L.push('')}
   if(d.contr&&sx(o,'contr')){L.push(`Esta previsão incorpora a previsão dedicada de ${d.contr.nome}${d.contr.emitida?' (emitida em '+d.contr.emitida+')':''}.`,'')}
   const cc=relCcom(d,o);if(cc){L.push('Informação CCOM:');cc.forEach(l=>L.push(l));L.push('')}
   if(sx(o,'sit')&&siAtivas().length){L.push('Situações em acompanhamento:');siAtivas().filter(x=>!(o.si&&o.si[x.id]&&o.si[x.id].off)).forEach(x=>{const a=siAlertas(x);L.push(`• ${x.titulo}${x.freguesia?' ('+x.freguesia+')':''}: risco ${String(x.risco||'-').toLowerCase()}, ${String(x.estado||'').toLowerCase()}${a.pend?`, ${a.pend} ação(ões) pendente(s)`:''}.`)});L.push('')}
@@ -3128,7 +3128,8 @@ function relPdf(d,o){
     if(ds.length){falta(24);doc.autoTable({startY:y,margin:{left:M,right:M},theme:'grid',styles:{font:'helvetica',fontSize:8.5,cellPadding:1.6,halign:'center',textColor:[30,41,59],lineColor:[203,213,225],lineWidth:.2},headStyles:{fillColor:AZ,textColor:255},head:[ds.map(([k])=>k)],body:[ds.map(([k])=>san(AN_CURTO[d.anepc.disp[k]]))],
       didParseCell:h=>{if(h.section==='body'){const v=d.anepc.disp[ds[h.column.index][0]];h.cell.styles.fillColor={N:[255,255,255],I:[192,192,192],II:[128,128,128],III:[64,64,64],IV:[0,0,0],X:[235,235,235]}[v];h.cell.styles.textColor=['II','III','IV'].includes(v)?[255,255,255]:[30,41,59];h.cell.styles.fontStyle='bold'}}});y=doc.lastAutoTable.finalY+2}
     else par(d.anepc.est||'',true);
-    if(d.anepc.orig)par(d.anepc.orig)}
+    if(d.anepc.orig)par(d.anepc.orig);if(d.anepc.prox)par('EPE previsto: '+d.anepc.prox);if(d.anepc.resumo)par('Assunto do CTO: '+d.anepc.resumo);
+    if(d.anepc.det){par('Determinações:');d.anepc.det.split('\n').filter(x=>x.trim()).forEach(l=>par(l))}}
   // o mapa encolhe para caber no resto da página (até 90 mm de altura); só muda de página se nem isso couber
   if(sx(o,'freg')){if(278-y-36<90){doc.addPage();y=16}sec('Freguesias a vigiar (próximas 48 h)');
     const h=relMapa(doc,d,M,y,CW,Math.min(150,278-y-30),falta);y+=h+1;
@@ -3445,9 +3446,10 @@ function anRecalc(a){if(!a)return null;const B=a.docs.bto,C=a.docs.cto,ag=anAgor
   a.orig=[B&&anTemDoc(B)?(B.orig&&!B.num&&!B.emit?B.orig:anRef('bto',B)):'',C&&anTemDoc(C)?anRef('cto',C)+(anPer(C)?` (${anPer(C)})`:'')+(cFim?' terminado':''):''].filter(Boolean).join(' · ');
   a.ate=cAt&&C.ate?C.ate:(B&&B.ate)||'';
   a.det=[C&&C.det&&!cFim?`CTO${C.num?' n.º '+C.num:''}:\n${C.det}`:'',B&&B.det?`Briefing${B.num?' n.º '+B.num:''}:\n${B.det}`:''].filter(Boolean).join('\n\n');
-  a.resumo=(C&&C.resumo&&!cFim)?C.resumo:'';
+  a.resumo=(C&&C.resumo&&!cFim)?C.resumo:'';if(a.prox)a.prox.resumo=C.resumo||'';
   return a}
-const anProxTxt=a=>a&&a.prox?`${anRef('cto',a.prox)}: ${anTexto({disp:a.prox.disp})} ${anPer(a.prox)}`:'';
+const anProxTxt=a=>a&&a.prox?`a partir de ${anDH(a.prox.desde)}, ${anTexto({disp:a.prox.disp})}${a.prox.ate?' até '+anDH(a.prox.ate):''} (CTO${a.prox.num?' n.º '+a.prox.num:''})`:'';
+const anProxHtml=a=>{const P=a.prox;return `<span style="display:inline-flex;gap:6px;align-items:center;flex-wrap:wrap" title="${esc(P.resumo||'')}"><span style="font-size:12px;color:#fbbf24;font-weight:700">A partir de ${esc(anDH(P.desde))}:</span> ${AN_DISP.filter(([k])=>P.disp[k]).map(([k])=>anChip(k,P.disp[k],'CTO')).join(' ')} <span style="font-size:12px;color:#fbbf24">${P.ate?'até '+esc(anDH(P.ate))+' ':''}(CTO${P.num?' n.º '+esc(P.num):''}${P.resumo?': '+esc(P.resumo.replace(/\.$/,'')):''})</span></span>`};
 try{S.anepc=anRecalc(anNorm(JSON.parse(localStorage.getItem('smpc_anepc')||'null')))}catch(e){S.anepc=null}
 function anGuardaLocal(){try{if(S.anepc)localStorage.setItem('smpc_anepc',JSON.stringify({docs:S.anepc.docs,guardado:S.anepc.guardado,por:S.anepc.por}));else localStorage.removeItem('smpc_anepc')}catch(e){}}
 function anMarca(){
@@ -3455,9 +3457,9 @@ function anMarca(){
   if(!anTem(a)){e.style.setProperty('--anc','#64748b');e.className='on';e.innerHTML=`<span>Estados de prontidão ANEPC:</span> <span class="anE" style="color:#94a3b8">sem briefing nem CTO carregado</span>${podeEditar('briefing')?' <span class="ex" style="font-size:12px">(Gestão › ANEPC)</span>':''}`;return}
   const exp=a.ate&&anAgora()>a.ate.slice(0,16),d=a.disp||{},en=AN_DISP.filter(([k])=>d[k]);
   e.style.setProperty('--anc',AN_COR_BORDA(a));e.className='on';
-  e.innerHTML=`<span>Estados de prontidão ANEPC:</span> ${en.length?en.map(([k])=>anChip(k,d[k],a.cAt&&a.docs.cto.disp[k]?'CTO':'')).join(' '):`<span class="anE">${esc(a.est||'sem estados')}</span>`}${exp?' <span class="ex">(validade terminada: confirmar)</span>':''}`+
-    (a.prox?` <span style="font-size:12px;color:#fbbf24;font-weight:700">▸ ${esc(anProxTxt(a))}</span>`:'')+
-    (a.resumo?` <span class="ex" style="font-size:12px;opacity:.85">${esc(a.resumo)}</span>`:'')+
+  e.innerHTML=`<span>Estados de prontidão ANEPC${a.prox?' · <b>agora</b>':''}:</span> ${en.length?en.map(([k])=>anChip(k,d[k],a.cAt&&a.docs.cto.disp[k]?'CTO':'')).join(' '):`<span class="anE">${esc(a.est||'sem estados')}</span>`}${exp?' <span class="ex">(validade terminada: confirmar)</span>':''}`+
+    (a.prox?`<div style="flex-basis:100%">${anProxHtml(a)}</div>`:'')+
+    (a.resumo&&a.cAt?` <span class="ex" style="font-size:12px;opacity:.85">${esc(a.resumo)}${a.docs.cto.ate?' (até '+esc(anDH(a.docs.cto.ate))+')':''}</span>`:'')+
     (a.orig?` <span class="ex" style="font-size:12px">${esc(a.orig)}</span>`:'')+
     (a.det?`<details><summary>Determinações</summary><pre>${esc(a.det)}</pre></details>`:'')}
 setInterval(()=>{if(S.anepc){const p=JSON.stringify([S.anepc.disp,!!S.anepc.prox,S.anepc.cFim]);anRecalc(S.anepc);if(p!==JSON.stringify([S.anepc.disp,!!S.anepc.prox,S.anepc.cFim])){anMarca();try{desenharTudo()}catch(e){}}}},60000);
@@ -3486,7 +3488,7 @@ function anPrev(){const a=anDoForm(),el=$('anPrev');AN_TIPOS.forEach(([k])=>$(`a
   if(!a){el.innerHTML='<p class="rn">Sem documentos. Anexe o briefing, o CTO ou os dois.</p>';return}
   const d=a.disp||{},en=AN_DISP.filter(([k])=>d[k]);
   el.innerHTML=`<div class="anQ"><b>Em vigor agora</b><div style="display:flex;gap:6px;flex-wrap:wrap">${en.length?en.map(([k])=>anChip(k,d[k],a.cAt&&a.docs.cto.disp[k]?'CTO':'')).join(''):'<span class="rn">sem estados indicados</span>'}</div>
-    ${a.prox?`<div style="color:#fbbf24">▸ ${esc(anProxTxt(a))}</div>`:''}${a.cFim?'<div class="rn">O período do EPE do CTO já terminou: o painel volta aos estados do briefing.</div>':''}
+    ${a.prox?`<div>${anProxHtml(a)}</div>`:''}${a.cFim?'<div class="rn">O período do EPE do CTO já terminou: o painel volta aos estados do briefing.</div>':''}
     ${a.orig?`<div class="rn">${esc(a.orig)}</div>`:''}</div>
     ${a.resumo?`<div class="anQ"><b>Assunto do CTO</b><div>${esc(a.resumo)}</div></div>`:''}
     ${a.det?`<div class="anQ"><b>Determinações</b><pre>${esc(a.det)}</pre></div>`:''}`}
@@ -3690,7 +3692,7 @@ function msgEnt(d,o,tipo){
     f.ipma.forEach(x=>L.push('⚠️ '+x));
   }
   {const b=msgBlocos(d,tipo==='ccom'?8:4);if(b.length)L.push('',`*Previsão por blocos de 6 h (próximas ${b.length*6} h):*`,...b)}
-  if(d.anepc)L.push(`🛡️ *ANEPC:* ${anTexto(d.anepc,true)}`);
+  if(d.anepc){L.push(`🛡️ *ANEPC:* ${anTexto(d.anepc,true)}`);if(d.anepc.prox)L.push(`   EPE previsto: ${d.anepc.prox}`);if(d.anepc.resumo)L.push(`   ${d.anepc.resumo}`)}
   if(d.contr)L.push('',`📑 Inclui a previsão dedicada de ${d.contr.nome}${d.contr.emitida?' ('+d.contr.emitida+')':''}.`);
   if(cc){L.push('',`🏛️ *CCOM:* ${cc[0]}`)}
   if(f.n>=1&&f.p){L.push('','*Medidas:*');
@@ -4334,7 +4336,8 @@ function rpPdf(o){
     if(on('pront')&&tx('pront')){sec('Estados de prontidão em vigor (ANEPC)');const a=S.anepc,ds=(a&&a.disp&&tx('pront')===(o.ger.pront||'').trim())?AN_DISP.filter(([k])=>a.disp[k]):[];
       if(ds.length){falta(16);y=tab(ds.map(([k])=>k),[ds.map(([k])=>AN_CURTO[a.disp[k]])],M,CW,{styles:{font:'helvetica',fontSize:8.5,cellPadding:1.6,halign:'center',textColor:INK,lineColor:[203,213,225],lineWidth:.2},
         didParseCell:h=>{if(h.section==='body'){const v=a.disp[ds[h.column.index][0]];h.cell.styles.fillColor={N:[255,255,255],I:[192,192,192],II:[128,128,128],III:[64,64,64],IV:[0,0,0],X:[235,235,235]}[v];h.cell.styles.textColor=['II','III','IV'].includes(v)?[255,255,255]:INK;h.cell.styles.fontStyle='bold'}}});if(a.orig)par(a.orig)}
-      else lin('pront').forEach(l=>par(l))}
+      else lin('pront').forEach(l=>par(l));
+      if(a&&a.resumo)par('Assunto do CTO: '+a.resumo);if(a&&a.det){par('Determinações:');a.det.split('\n').filter(x=>x.trim()).forEach(l=>par(l))}}
     const P=(o.prevD||[]);
     if((on('prevTab')&&P.length)||(on('prev')&&tx('prev'))||(on('avisos')&&tx('avisos'))){if(y>200){doc.addPage();y=16}sec(`Previsão meteorológica até ${rpDiaNome({dia:$('rpPrevAte').value}).toLowerCase()} (concelho ${MUN.de} ${NM})`)}
     if(on('prevTab')&&P.length){falta(30);
@@ -4487,7 +4490,7 @@ function bfTMun(){if(!(S.calc&&S.calc[PP]))return null;const g=(f,w)=>{try{const
   return{h:['Risco','Hoje','Amanhã'],num:[1,2],R:L.map(r=>[r[0],c(r[1]),c(r[2])]),foot:['Estado recomendado (48 h)',c(mx),''],nota:'Proposta do painel; a validar pelo CorMPC.'}}
 const AN_COR={N:['#f8fafc','#0f172a'],I:['#c0c0c0','#0f172a'],II:['#808080','#fff'],III:['#404040','#fff'],IV:['#000000','#fff'],X:['#e2e8f0','#475569']};
 function bfTAn(){const a=S.anepc;if(!anTem(a))return null;const d=a.disp||{},en=AN_DISP.filter(([k])=>d[k]);const exp=a.ate&&localNaive(new Date())>a.ate.slice(0,16);
-  const nota=[a.orig,a.ate?`válido até ${rpDM(a.ate)} ${a.ate.slice(11,16)}`:'',exp?'validade terminada: confirmar':'',a.prox?anProxTxt(a):''].filter(Boolean).join(' · ');
+  const nota=[a.orig,a.ate?`válido até ${rpDM(a.ate)} ${a.ate.slice(11,16)}`:'',exp?'validade terminada: confirmar':'',a.prox?'EPE previsto: '+anProxTxt(a):'',a.resumo?'Assunto do CTO: '+a.resumo:'',a.det?'Determinações: '+a.det.replace(/\n+/g,' '):''].filter(Boolean).join(' · ');
   return{h:['Dispositivo','Estado'],num:[1],R:en.length?en.map(([k])=>{const c=AN_COR[d[k]]||['#fff','#0f172a'];return[k,bfCel(AN_LONGO[d[k]]||d[k],c[0],c[1])]}):[['Estado',a.est]],nota}}
 // HTML (formulário e apresentação)
 const bfTd=(c,i,num)=>{const al=num&&num.includes(i)?'text-align:center;':'';return c&&typeof c==='object'?`<td style="${al}background:${c.bg};color:${c.fg};font-weight:700">${esc(String(c.t))}</td>`:`<td style="${al}">${esc(String(c==null?'':c))}</td>`};
