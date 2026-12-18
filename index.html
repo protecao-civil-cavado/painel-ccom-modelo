@@ -1136,7 +1136,19 @@ function pilDadosMarca(){const L=fontesFalhas(),f=L.filter(x=>x.falha),e=L.some(
   $('pilDadosV').textContent=f.length?'sem '+f[0].nome+(f.length>1?' +'+(f.length-1):''):S.ult?fmtHM(S.ult):'--:--';
   $('pilDados').title=L.map(x=>x.nome+': '+(x.falha?'sem dados'+(x.ok?' desde '+fmtDH(new Date(x.ok)):''):x.ok?'atualizado às '+fmtHM(new Date(x.ok)):'a carregar')).join('\n')}
 function estado(id,cls,txt){fonteMarca(id,cls);if(cls==='ok')S.ult=new Date();$('e-'+id).className='dot '+cls;$('t-'+id).textContent=txt||''}
-async function getJSON(url,ms=40000){const c=new AbortController();const t=setTimeout(()=>c.abort(),ms);try{const r=await fetch(url,{signal:c.signal});if(!r.ok)throw new Error('HTTP '+r.status);return await r.json()}finally{clearTimeout(t)}}
+async function getJSON0(url,ms=40000){const c=new AbortController();const t=setTimeout(()=>c.abort(),ms);try{const r=await fetch(url,{signal:c.signal});if(!r.ok)throw new Error('HTTP '+r.status);return await r.json()}finally{clearTimeout(t)}}
+/* Open-Meteo pelo Apps Script (OpenMeteo.gs, ação "om"): o servidor guarda as respostas em cache e partilha-as por todos
+   os painéis, para não esgotar a quota gratuita, que é contada por endereço de internet (a rede da Câmara é um só).
+   Se o servidor não tiver o OpenMeteo.gs ou falhar, pede diretamente à Open-Meteo. */
+const OMP={ok:null,erro:''};
+const omResposta=j=>j&&!j.erro&&!j.error&&(Array.isArray(j)||j.latitude!=null||j.hourly||j.daily);
+async function getJSON(url,ms=40000){
+  if(/^https:\/\/[a-z-]+\.open-meteo\.com\/v1\//.test(url)&&CFG.IFPROTEC&&OMP.ok!==false&&(()=>{try{return !!AUTH.s}catch(e){return false}})()){
+    try{const j=await getJSON0(`${CFG.IFPROTEC}?t=${encodeURIComponent(AUTH.s.t)}&acao=om&u=${encodeURIComponent(url)}`,Math.max(ms,60000));
+      if(omResposta(j)){OMP.ok=true;return j}
+      if(j&&(j.ocorrencias||/acao|desconhecid/i.test(j.erro||'')))OMP.ok=false; // servidor sem OpenMeteo.gs
+      OMP.erro=j&&(j.motivo||j.erro)||''}catch(e){OMP.erro=e.message}}
+  return getJSON0(url,ms)}
 
 
 /* ============================== ESTADO ============================== */

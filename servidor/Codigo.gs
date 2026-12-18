@@ -160,6 +160,7 @@ function doGet(e) {
   const sessao = authDeToken_(e && e.parameter && e.parameter.t);
   if (!sessao) return authJson_({ erro: 'sessao' });
   if (e.parameter.acao === 'barragens') return svarhGet_(e, sessao);
+  if (e.parameter.acao === 'om') return openMeteoGet_(e, sessao); // OpenMeteo.gs
   if (e.parameter.acao === 'fotosvp' || e.parameter.acao === 'fotovp') return fotosVpGet_(e, sessao);
   if (!authTem_(sessao.id, 'ifprotec')) return authJson_({ erro: 'sem_acesso' });
   if (e.parameter.acao === 'hist') return historicoGet_(e, sessao);
