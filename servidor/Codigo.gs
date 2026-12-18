@@ -40,13 +40,14 @@ const ULTIMAS_HORAS = 24;
 // quando passam da meia-noite. Se der problema, pôr false.
 const CARREGAR_ULTIMAS_ENCERRADAS = true;
 
-// Estados "ativos" do Ifprotec (comparação com o texto exato). Estados vistos: Alerta, Despacho,
-// Em Resolução, Análise, RO Pendente, Encerrada. Editar aqui para mudar.
-const ESTADOS_ATIVOS = /^\s*(alerta|despacho|em resolu[cç][aã]o|em curso)\s*$/i;
-function ativa_(o) { return ESTADOS_ATIVOS.test(o.estado || ''); }
+// Estados fechados do Ifprotec: encerrada, análise, RO pendente, anulada, cancelada, concluída.
+// Qualquer outro estado (alerta, despacho, chegada ao local, em resolução, etc.) conta como ativo,
+// para que um estado intermédio novo não faça desaparecer uma ocorrência com meios no terreno.
+const ESTADOS_FECHADOS = /encerrad|an[aá]lise|ro\s*pendente|anulad|cancelad|conclu[ií]d|fechad/i;
+function ativa_(o) { const e = String(o.estado || '').trim(); return !!e && !ESTADOS_FECHADOS.test(e); }
 
 // Regras (a natureza tem de ser relevante; ver RELEVANTES):
-//  - Bombeiros (BS / BV): só em estado ativo (Alerta, Despacho, Em Resolução, Em Curso), de QUALQUER dia:
+//  - Bombeiros (BS / BV): só em estado ativo (qualquer estado que não seja fechado), de QUALQUER dia:
 //    uma ocorrência de bombeiros que continue "em curso" há mais de 24 h continua a aparecer;
 //  - restantes (SMPC do município): estado ativo E registada nas últimas ULTIMAS_HORAS.
 function bombeiros_(o) { return /^\s*(BS|BV)\b|sapador|volunt/i.test(o.entidadeNome || ''); }
@@ -187,7 +188,7 @@ function doGet(e) {
         outras: todas.length - relevantes.length, // naturezas que não saem com detalhe
         outrasPorFreguesia: outrasPorFreguesia,
         encerradas: relevantes.length - visiveis.length, // SMPC fora dos estados ativos
-        emCurso: todas.filter(ativa_).length, // todas as naturezas, estados ativos (só o número)
+        emCurso: todas.filter(ativa_).length, // todas as naturezas, estados não fechados (só o número)
         ocorrencias: visiveis,
         // Encerradas (ou noutro estado) das naturezas relevantes: só os campos necessários, para o POSIT do painel
         hist: relevantes.filter(function (o) { return !visivel_(o); }).map(function (o) {
@@ -217,7 +218,7 @@ function testar() {
   const estados = {};
   todas.forEach(function (o) { const e = o.estado || '(sem estado)'; estados[e] = (estados[e] || 0) + 1; });
   Logger.log('Estados (na janela):\n' + JSON.stringify(estados, null, 2));
-  Logger.log('Em curso (alerta, despacho, em resolução, em curso; todas as naturezas, na janela): ' + todas.filter(ativa_).length);
+  Logger.log('Em curso (estados não fechados; todas as naturezas, na janela): ' + todas.filter(ativa_).length);
   Logger.log('Decisão por ocorrência (data | estado | entidade | natureza | resultado):\n' +
     todas.map(function (o) {
       const r = !relevante_(o) ? 'só conta (natureza não pública)' : (visivel_(o) ? 'SAI no painel' : 'oculta (estado não ativo)');
