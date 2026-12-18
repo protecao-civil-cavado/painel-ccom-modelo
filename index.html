@@ -2549,7 +2549,7 @@ function desenharKpis(){
   const nI=S.ifpRes?(S.ifpRes.emCurso!=null?S.ifpRes.emCurso:S.ifp.length):null;
   const nE=(typeof eqVe==='function'&&eqVe()&&(EQ.ok||S.ifpRes))?eqJunta().filter(x=>x.ec).length:null;
   if(temAcesso('ifprotec')||nE!=null)h+=cel('Ocorrências em curso',`${temAcesso('ifprotec')?`${nI==null?'…':nI}<span style="font-size:13px"> GERAL</span>`:''}${nE!=null?`<span style="color:#fb923c">${temAcesso('ifprotec')?' · ':''}${nE}<span style="font-size:13px"> SMPC</span></span>`:''}`,
-     `${temAcesso('ifprotec')?'Ifprotec (alerta, despacho, em resolução, em curso)':''}${nE!=null?(temAcesso('ifprotec')?' · SMPC: Ifprotec e equipas no terreno':'equipas no terreno'):''}`,'','ocorrencias');
+     `${temAcesso('ifprotec')?'Ifprotec (todas as que não estão encerradas: alerta, despacho, chegada ao local, em resolução…)':''}${nE!=null?(temAcesso('ifprotec')?' · SMPC: Ifprotec e equipas no terreno':'equipas no terreno'):''}`,'','ocorrencias');
   const av=avisosRel(),avT=av.filter(a=>/precipita|vento|trovoada/i.test(a.tipo||''));
   if(C){const X=C.blocos,a24=sum(X.slice(0,4).map(valChuva)),rmax=Math.max(...X.slice(0,8).map(x=>x.raj90));
     let cau='';if(S.rio&&S.rio.daily){const r=S.rio.daily.river_discharge;cau=` · caudal pico <b>${Math.max(...r).toFixed(1)}</b> m³/s`}
