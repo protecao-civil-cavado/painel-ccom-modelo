@@ -1137,18 +1137,27 @@ function pilDadosMarca(){const L=fontesFalhas(),f=L.filter(x=>x.falha),e=L.some(
   $('pilDados').title=L.map(x=>x.nome+': '+(x.falha?'sem dados'+(x.ok?' desde '+fmtDH(new Date(x.ok)):''):x.ok?'atualizado às '+fmtHM(new Date(x.ok)):'a carregar')).join('\n')}
 function estado(id,cls,txt){fonteMarca(id,cls);if(cls==='ok')S.ult=new Date();$('e-'+id).className='dot '+cls;$('t-'+id).textContent=txt||''}
 async function getJSON0(url,ms=40000){const c=new AbortController();const t=setTimeout(()=>c.abort(),ms);try{const r=await fetch(url,{signal:c.signal});if(!r.ok)throw new Error('HTTP '+r.status);return await r.json()}finally{clearTimeout(t)}}
-/* Open-Meteo pelo Apps Script (OpenMeteo.gs, ação "om"): o servidor guarda as respostas em cache e partilha-as por todos
-   os painéis, para não esgotar a quota gratuita, que é contada por endereço de internet (a rede da Câmara é um só).
-   Se o servidor não tiver o OpenMeteo.gs ou falhar, pede diretamente à Open-Meteo. */
-const OMP={ok:null,erro:''};
+/* Open-Meteo com cache partilhada no Apps Script (OpenMeteo.gs): a quota gratuita é contada por endereço de internet
+   e a rede da Câmara sai toda pelo mesmo. 1) procura a resposta na cache do servidor; 2) se não houver, pede
+   diretamente e deixa lá a resposta para os outros painéis (30 min); 3) se o pedido direto falhar, o servidor tenta.
+   Sem o OpenMeteo.gs no servidor, pede só diretamente, como antes. */
+const OMP={ok:null,erro:'',cache:0,dir:0};
 const omResposta=j=>j&&!j.erro&&!j.error&&(Array.isArray(j)||j.latitude!=null||j.hourly||j.daily);
+const omSessao=()=>{try{return AUTH.s&&AUTH.s.t}catch(e){return null}};
 async function getJSON(url,ms=40000){
-  if(/^https:\/\/[a-z-]+\.open-meteo\.com\/v1\//.test(url)&&CFG.IFPROTEC&&OMP.ok!==false&&(()=>{try{return !!AUTH.s}catch(e){return false}})()){
-    try{const j=await getJSON0(`${CFG.IFPROTEC}?t=${encodeURIComponent(AUTH.s.t)}&acao=om&u=${encodeURIComponent(url)}`,Math.max(ms,60000));
-      if(omResposta(j)){OMP.ok=true;return j}
-      if(j&&(j.ocorrencias||/acao|desconhecid/i.test(j.erro||'')))OMP.ok=false; // servidor sem OpenMeteo.gs
-      OMP.erro=j&&(j.motivo||j.erro)||''}catch(e){OMP.erro=e.message}}
-  return getJSON0(url,ms)}
+  const t=omSessao();
+  if(!(/^https:\/\/[a-z-]+\.open-meteo\.com\/v1\//.test(url)&&CFG.IFPROTEC&&t&&OMP.ok!==false))return getJSON0(url,ms);
+  const px=x=>`${CFG.IFPROTEC}?t=${encodeURIComponent(t)}&acao=om&u=${encodeURIComponent(url)}${x}`;
+  try{const j=await getJSON0(px('&so=cache'),20000);
+    if(omResposta(j)){OMP.ok=true;OMP.cache++;return j}
+    if(j&&j.erro==='sem_cache')OMP.ok=true;
+    else if(j&&(j.ocorrencias||/acao|desconhecid/i.test(j.erro||''))){OMP.ok=false;return getJSON0(url,ms)}}catch(e){}
+  try{const j=await getJSON0(url,ms);OMP.dir++;
+    if(OMP.ok)authPost({acao:'om_put',t,u:url,txt:JSON.stringify(j)}).catch(()=>{});
+    return j}
+  catch(e){
+    if(OMP.ok){try{const j=await getJSON0(px(''),Math.max(ms,60000));if(omResposta(j))return j;OMP.erro=j&&(j.motivo||j.erro)||''}catch(x){}}
+    throw e}}
 
 
 /* ============================== ESTADO ============================== */

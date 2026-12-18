@@ -1,15 +1,19 @@
 /**
- * Intermediário da Open-Meteo para o painel CCOM (ação "om").
+ * Cache partilhada da Open-Meteo para o painel CCOM (ações "om" e "om_put").
  *
  * Ficheiro ADICIONAL no projeto "Dashboard SMPC". Porquê: a versão gratuita da Open-Meteo limita os pedidos por
  * endereço de internet. Numa rede municipal todos os computadores saem pelo mesmo endereço e, com vários painéis
- * abertos, a quota diária esgota-se. Assim, os painéis pedem ao Apps Script; o Apps Script faz o pedido a partir dos
- * servidores da Google e guarda a resposta em cache durante alguns minutos, para todos os painéis.
+ * abertos, a quota diária esgota-se. Os endereços da Google também não servem: são partilhados por milhares de
+ * scripts e esgotam a mesma quota.
+ * Como funciona: o painel procura primeiro a resposta nesta cache; se não houver, pede diretamente à Open-Meteo e
+ * deixa aqui a resposta, para os outros painéis a usarem durante 30 minutos. Só se o pedido direto falhar é que o
+ * Apps Script tenta pedir ele próprio.
  *
- * Instalação: colar este ficheiro; no Codigo.gs, dentro de doGet, logo a seguir à linha
- *     if (e.parameter.acao === 'barragens') return svarhGet_(e, sessao);
- * acrescentar
- *     if (e.parameter.acao === 'om') return openMeteoGet_(e, sessao);
+ * Instalação: colar este ficheiro e acrescentar duas linhas:
+ *   - no Codigo.gs, dentro de doGet, logo a seguir a  if (e.parameter.acao === 'barragens') return svarhGet_(e, sessao);
+ *         if (e.parameter.acao === 'om') return openMeteoGet_(e, sessao);
+ *   - no Auth.gs, dentro de doPost, junto das outras linhas iguais (por exemplo antes da do estadosPost_):
+ *         if (typeof openMeteoPost_ === 'function') { const q = openMeteoPost_(o); if (q) return q; }
  * e criar uma nova versão da implementação. Se faltar, o painel continua a pedir diretamente à Open-Meteo.
  */
 const OM_HOSTS = /^https:\/\/(api|ensemble-api|flood-api|air-quality-api|marine-api)\.open-meteo\.com\/v1\/[a-z]+\?[^\s#]{1,1500}$/;
@@ -20,10 +24,11 @@ function openMeteoGet_(e, sessao) {
   const u = String((e.parameter && e.parameter.u) || '');
   if (!OM_HOSTS.test(u)) return authJson_({ erro: 'endereco_invalido' });
   const h = u.match(/^https:\/\/([a-z-]+)\./)[1], ttl = OM_TTL[h] || 600;
-  const chave = 'om_' + Utilities.base64EncodeWebSafe(Utilities.computeDigest(Utilities.DigestAlgorithm.MD5, u)).slice(0, 22);
+  const chave = omChave_(u);
   const cache = CacheService.getScriptCache();
   const guardado = omLer_(cache, chave);
   if (guardado) return ContentService.createTextOutput(guardado).setMimeType(ContentService.MimeType.JSON);
+  if (e.parameter.so === 'cache') return authJson_({ erro: 'sem_cache' });
   let r;
   try { r = UrlFetchApp.fetch(u, { muteHttpExceptions: true }); }
   catch (x) { return authJson_({ erro: 'open_meteo_indisponivel' }); }
@@ -36,6 +41,20 @@ function openMeteoGet_(e, sessao) {
   try { omGuardar_(cache, chave, txt, ttl); } catch (x) { console.error('cache: ' + x); }
   return ContentService.createTextOutput(txt).setMimeType(ContentService.MimeType.JSON);
 }
+
+/** O painel deixa aqui a resposta que obteve diretamente da Open-Meteo (ação "om_put"). */
+function openMeteoPost_(o) {
+  if (String(o.acao || '') !== 'om_put') return null;
+  if (!authDeToken_(o.t)) return authJson_({ ok: false, erro: 'sessao' });
+  const u = String(o.u || ''), txt = String(o.txt || '');
+  if (!OM_HOSTS.test(u) || txt.length < 20 || txt.length > 3000000) return authJson_({ ok: false, erro: 'invalido' });
+  let j; try { j = JSON.parse(txt); } catch (x) { return authJson_({ ok: false, erro: 'invalido' }); }
+  if (!(Array.isArray(j) || (j && j.latitude != null && !j.error))) return authJson_({ ok: false, erro: 'invalido' });
+  const h = u.match(/^https:\/\/([a-z-]+)\./)[1];
+  try { omGuardar_(CacheService.getScriptCache(), omChave_(u), txt, OM_TTL[h] || 600); } catch (x) { return authJson_({ ok: false, erro: 'cache' }); }
+  return authJson_({ ok: true });
+}
+function omChave_(u) { return 'om_' + Utilities.base64EncodeWebSafe(Utilities.computeDigest(Utilities.DigestAlgorithm.MD5, u)).slice(0, 22); }
 
 // A cache só aceita 100 KB por valor: comprime e parte em pedaços.
 function omGuardar_(cache, chave, txt, ttl) {

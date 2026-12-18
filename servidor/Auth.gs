@@ -300,6 +300,7 @@ function doPost(e) {
   if (r) return r;
   if (typeof equipasPost_ === 'function') { const q = equipasPost_(o); if (q) return q; }
   if (typeof camadasPost_ === 'function') { const q = camadasPost_(o); if (q) return q; }
+  if (typeof openMeteoPost_ === 'function') { const q = openMeteoPost_(o); if (q) return q; }
   if (typeof estadosPost_ === 'function') { const q = estadosPost_(o); if (q) return q; }
   if (typeof contactosPost_ === 'function') { const q = contactosPost_(o); if (q) return q; }
   if (typeof programacaoPost_ === 'function') { const q = programacaoPost_(o); if (q) return q; }
