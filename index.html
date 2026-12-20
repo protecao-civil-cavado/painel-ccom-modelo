@@ -1895,16 +1895,25 @@ function psDesenhaMapa(cont,tit){
   c.textAlign='left';c.font='14px system-ui,sans-serif';[1,2,3].forEach((lv,i)=>{const v=[];for(let n=1;n<=PS.M;n++)if(psNivel(n)===lv)v.push(n);const tx=v.length?(v.length>1?v[0]+' a '+v[v.length-1]:String(v[0])):'–';
     const y=H-pad+8-(2-i)*22;c.fillStyle=PS_COR[lv];c.fillRect(pad,y-12,16,14);c.fillStyle='#cbd5e1';c.fillText(['Verde','Amarelo','Vermelho'][lv-1]+': '+tx+(tx==='1'?' ocorrência':' ocorrências'),pad+24,y)});
 }
+/* O POSIT junta ao que o painel recebe agora do Ifprotec (ativas e encerradas do dia) o histórico guardado no Apps Script,
+   para o período escolhido. Sem histórico, fica só com o que o painel recebe. */
+const PSH={k:'',H:null,erro:'',a:false};
+function psFonte(de,ate){const H=PSH.k===de+'|'+ate?PSH.H:null;return H?rpJuntar(H,de,ate).L:psOcorr()}
+async function psHist(de,ate){const k=de+'|'+ate;if(PSH.k===k&&(PSH.H||PSH.erro)||PSH.a===k)return;PSH.a=k;
+  const H=await rpHistGet(de,ate,true);if(PSH.a!==k)return;PSH.a=false;PSH.k=k;PSH.H=H&&!H.erro?H:null;PSH.erro=H&&H.erro||'';
+  if($('psDe').value===de&&$('psAte').value===ate)psGerar()}
 function psGerar(){
   const de=$('psDe').value,ate=$('psAte').value;
   if(!de||!ate||de>=ate){$('psAv').textContent='Indique um período válido (a hora de início tem de ser anterior à de fim).';return}
   const av=[];
   if(!S.ifpRes)av.push('Sem dados do Ifprotec neste momento.');
-  if(de<localNaive(new Date(Date.now()-24*3600e3)))av.push('O painel só recebe as ocorrências das últimas 24 h; o que for mais antigo não entra.');
-  if(S.ifpRes&&!S.ifpHist)av.push('Só entram as ocorrências ativas: para incluir as encerradas é preciso atualizar o Code.gs do Ifprotec.');
+  const hk=de+'|'+ate,hOk=PSH.k===hk&&PSH.H;
+  if(!(PSH.k===hk&&(PSH.H||PSH.erro))){psHist(de,ate);av.push('A carregar o histórico do período…')}
+  else if(!hOk){av.push('Sem histórico ('+PSH.erro+'): só entram as ocorrências que o painel recebe agora do Ifprotec (as ativas e as encerradas de hoje).');
+    if(S.ifpRes&&!S.ifpHist)av.push('Só entram as ocorrências ativas: para incluir as encerradas é preciso atualizar o Code.gs do Ifprotec.')}
   $('psAv').textContent=av.join(' ');
   const REL=psRelacao();
-  const L=psOcorr().filter(o=>String(o.data).slice(0,16)>=de&&String(o.data).slice(0,16)<=ate&&!PS_EXCL.test(o.natureza||'')&&REL.ok(o));
+  const L=psFonte(de,ate).filter(o=>String(o.data).slice(0,16)>=de&&String(o.data).slice(0,16)<=ate&&!PS_EXCL.test(o.natureza||'')&&REL.ok(o));
   const por={},fr={},cont={};let semMapa=0;
   L.forEach(o=>{const n=(o.natureza||'Outras').trim()||'Outras';por[n]=(por[n]||0)+1;
     const g=psFreguesia(o);const f=g||psNomeF(freguesiaDe(o))||'Sem freguesia';fr[f]=(fr[f]||0)+1;if(g)cont[g]=(cont[g]||0)+1;else semMapa++});
@@ -1916,7 +1925,8 @@ function psGerar(){
   if(L.length){ord(por).forEach(([n,v])=>T.push(`• ${n}: ${v}`));
     T.push('','*Freguesias afetadas*');ord(fr).forEach(([n,v])=>T.push(`${PS_EMO[psNivel(v)]} ${n}: ${v}`))}
   else T.push('Sem ocorrências relacionadas neste período.');
-  if(S.ifpRes&&!S.ifpHist)T.push('','Nota: não inclui ocorrências já encerradas.');
+  if(!hOk&&S.ifpRes&&!S.ifpHist)T.push('','Nota: não inclui ocorrências já encerradas.');
+  else if(!hOk&&PSH.k===hk)T.push('','Nota: sem o histórico do período, só inclui as ocorrências de hoje.');
   T.push('');
   const C=S.calc&&S.calc[PP];
   if(C&&S.blocos&&S.blocos.length>1){
