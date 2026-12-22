@@ -4,8 +4,9 @@
  * As fotos do grupo DPC-OPERACIONAL são copiadas do telemóvel (Android: pasta
  * Android/media/com.whatsapp/WhatsApp/Media/WhatsApp Images, ficheiros IMG-AAAAMMDD-WA0000.jpg)
  * para a pasta do Drive criada por instalarFotosVP(). Podem ficar soltas ou em subpastas (uma por semana).
- * Recomendado: uma subpasta por ocorrência com o n.º no nome (ex.: "20014321 Gualtar"). O painel associa
- * essas fotos à ocorrência pelo número; as restantes associa pelo dia e pela hora.
+ * Recomendado: manter o nome original da foto e acrescentar o n.º da ocorrência no início
+ * (ex.: "20014321 WhatsApp Image 2026-12-18 at 15.47.12.jpeg"), ou uma subpasta por ocorrência com o n.º no nome
+ * (ex.: "20014321 Gualtar"). O painel associa essas fotos à ocorrência pelo número; as restantes pelo dia e pela hora.
  * O painel lê a lista, propõe a que ocorrência pertence cada foto e o CorMPC confirma antes de gerar o PDF.
  *
  * Instalação (uma vez):
@@ -47,13 +48,20 @@ function fvpPasta_() {
 //     "AAAA-MM-DD at HH.MM.SS" / "AAAA-MM-DD à(s) HH.MM.SS" (fotos descarregadas do WhatsApp Web/Desktop);
 //  2) a data de modificação guardada no Drive, só se for diferente da hora do carregamento (senão é a hora da cópia);
 //  3) só o dia (IMG-AAAAMMDD-WA… do WhatsApp no Android) — a foto associa-se pelo dia.
+// N.º da ocorrência: no nome da subpasta ("20014321 Gualtar") ou no início do nome da foto
+// ("20014321 WhatsApp Image 2026-12-18 at 15.47.12.jpeg" ou "20014321_Gualtar.jpeg"). Esse número não é lido como data.
+function fvpDataOk_(a, m, d) { return +m >= 1 && +m <= 12 && +d >= 1 && +d <= 31 && +a >= 2020 && +a <= 2099; }
 function fvpInfo_(fi, pasta) {
-  var nome = fi.getName(), dia = null, hora = null, fonte = null, m;
-  if ((m = nome.match(/(20\d\d)(\d\d)(\d\d)[_\-T ]?(\d\d)(\d\d)(\d\d)/)) && +m[4] < 24 && +m[5] < 60) {
+  var nome = fi.getName(), dia = null, hora = null, fonte = null, m, numNome = null, resto = nome;
+  // número no início do nome (5 ou mais algarismos), exceto quando o nome começa por data e hora da câmara (AAAAMMDD_HHMMSS)
+  if (!/^\s*20\d\d[01]\d[0-3]\d[_\-T ]?\d{6}/.test(nome) && (m = nome.match(/^\s*(\d{5,})(?=\D|$)/))) {
+    numNome = m[1]; resto = nome.slice(m[0].length);
+  }
+  if ((m = resto.match(/(20\d\d)(\d\d)(\d\d)[_\-T ]?(\d\d)(\d\d)(\d\d)/)) && fvpDataOk_(m[1], m[2], m[3]) && +m[4] < 24 && +m[5] < 60) {
     dia = m[1] + '-' + m[2] + '-' + m[3]; hora = m[4] + ':' + m[5]; fonte = 'nome';
-  } else if ((m = nome.match(/(20\d\d)-(\d\d)-(\d\d)\D{1,12}?(\d\d)[.:h](\d\d)[.:](\d\d)/))) {
+  } else if ((m = resto.match(/(20\d\d)-(\d\d)-(\d\d)\D{1,12}?(\d\d)[.:h](\d\d)[.:](\d\d)/)) && fvpDataOk_(m[1], m[2], m[3])) {
     dia = m[1] + '-' + m[2] + '-' + m[3]; hora = m[4] + ':' + m[5]; fonte = 'nome';
-  } else if ((m = nome.match(/(20\d\d)(\d\d)(\d\d)/))) {
+  } else if ((m = resto.match(/(?:^|\D)(20\d\d)(\d\d)(\d\d)(?=\D|$)/)) && fvpDataOk_(m[1], m[2], m[3])) {
     dia = m[1] + '-' + m[2] + '-' + m[3];
   }
   var mod = fi.getLastUpdated(), cri = fi.getDateCreated();
@@ -62,8 +70,9 @@ function fvpInfo_(fi, pasta) {
   if (!hora && preservada && (!dia || modTxt.slice(0, 10) === dia)) { dia = modTxt.slice(0, 10); hora = modTxt.slice(11, 16); fonte = 'ficheiro'; }
   var semData = !dia;
   if (!dia) dia = Utilities.formatDate(cri, FVP.TZ, 'yyyy-MM-dd');   // sem data: fica no dia do carregamento, para escolher à mão
-  // n.º da ocorrência no nome da subpasta (ex.: "20014321 Gualtar"): números com 5 ou mais algarismos
+  // n.º da ocorrência: na subpasta (números com 5 ou mais algarismos) e no início do nome da foto
   var oc = String(pasta || '').match(/\d{5,}/g) || [];
+  if (numNome && oc.indexOf(numNome) < 0) oc.push(numNome);
   return { id: fi.getId(), nome: nome, pasta: pasta, oc: oc, dia: dia, hora: hora, fonte: fonte, semData: semData, bytes: fi.getSize() };
 }
 
@@ -148,5 +157,5 @@ function testarFotosVP() {
   var f = function (d) { return Utilities.formatDate(d, FVP.TZ, "yyyy-MM-dd'T'HH:mm"); };
   var L = fvpListar_(f(de), f(hoje));
   Logger.log(L.length + ' fotos nos últimos 14 dias.');
-  L.slice(0, 40).forEach(function (x) { Logger.log(x.nome + ' · dia ' + x.dia + ' · hora ' + (x.semData ? 'SEM DATA (nome sem data e data do ficheiro perdida na cópia)' : x.hora ? x.hora + ' (do ' + x.fonte + ')' : 'desconhecida') + (x.pasta ? ' · ' + x.pasta : '')); });
+  L.slice(-60).forEach(function (x) { Logger.log(x.nome + ' · dia ' + x.dia + ' · hora ' + (x.semData ? 'SEM DATA (nome sem data e data do ficheiro perdida na cópia)' : x.hora ? x.hora + ' (do ' + x.fonte + ')' : 'desconhecida') + (x.oc.length ? ' · ocorrência n.º ' + x.oc.join(', ') : '') + (x.pasta ? ' · ' + x.pasta : '')); });
 }
