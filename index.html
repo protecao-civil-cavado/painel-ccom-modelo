@@ -4674,7 +4674,11 @@ const VP={oc:[],fotos:[],atr:{},inc:{},man:{},img:{},dim:{},pdf:null,url:null,de
 const hNum=x=>x.horas==null||x.horas===''?null:+x.horas,hTxt=v=>v==null?'-':(Math.round(v*10)/10).toLocaleString('pt-PT')+' h';
 const vpKey=()=>'smpc_vp_'+VP.de.slice(0,10);
 // n.º da ocorrência no nome da subpasta do Drive (ex.: "20014321 Gualtar"); fvpOc devolve a ocorrência da lista com esse número
-function fvpNums(f){return f.oc&&f.oc.length?f.oc.map(String):(String(f.pasta||'').match(/\d{5,}/g)||[])}
+// números de ocorrência de uma foto: da subpasta (servidor ou caminho) e do início do nome do ficheiro
+// (ex.: "20016408 WhatsApp Image 2026-12-18 at 15.47.12.jpeg"); um nome que começa por data e hora da câmara não conta
+function fvpNums(f){const n=new Set(f.oc&&f.oc.length?f.oc.map(String):(String(f.pasta||'').match(/\d{5,}/g)||[]));
+  const nm=String(f.nome||'');if(!/^\s*20\d\d[01]\d[0-3]\d[_\-T ]?\d{6}/.test(nm)){const m=nm.match(/^\s*(\d{5,})(?=\D|$)/);if(m)n.add(m[1])}
+  return [...n]}
 function fvpOc(f,L){const n=fvpNums(f);if(!n.length)return -1;return L.findIndex(o=>{const k=String(o.numero||'').replace(/\D/g,'');return k&&n.includes(k)})}
 function vpGuarda(){try{const atrId={};Object.entries(VP.atr).forEach(([k,i])=>{atrId[k]=i>=0&&VP.oc[i]?String(VP.oc[i].id):null});localStorage.setItem(vpKey(),JSON.stringify({atrId,atr:VP.atr,inc:VP.inc,man:VP.man,int:$('vpInternos').value,prog:$('vpProg').value,pes:$('vpPes').value,meios:$('vpMeios').value,pesEd:VP.pesEd,meiosEd:VP.meiosEd,intEd:VP.intEd,progEd:VP.progEd,sin:$('vpSintese').value,sinEd:VP.sinEd}))}catch(e){}}
 // a data escolhida é a do envio (normalmente hoje, segunda-feira); o relatório cobre a última semana completa, de segunda a domingo, antes dessa data
